@@ -1,0 +1,220 @@
+export type UserRoleType = 'customer' | 'admin' | 'super_admin';
+
+export type CartStatus = 'active' | 'merged' | 'converted' | 'abandoned';
+
+export type OrderStatus =
+  | 'pending_payment'
+  | 'payment_confirmed'
+  | 'processing'
+  | 'ready_for_dispatch'
+  | 'shipped'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled'
+  | 'refunded';
+
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
+
+export type PaymentMethod = 'paystack' | 'pay_on_delivery';
+
+export type DiscountType = 'percentage' | 'fixed';
+
+export type ContactMessageStatus = 'new' | 'in_progress' | 'resolved';
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  email: string;
+  is_active?: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserRole {
+  id: string;
+  user_id: string;
+  role: UserRoleType;
+  created_at: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  image_url: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Product {
+  id: string;
+  category_id: string | null;
+  name: string;
+  slug: string;
+  sku: string;
+  description: string | null;
+  price: number;
+  discount_price: number | null;
+  stock_quantity: number;
+  low_stock_threshold: number;
+  is_featured: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductImage {
+  id: string;
+  product_id: string;
+  image_url: string;
+  display_order: number;
+  created_at: string;
+}
+
+export interface Cart {
+  id: string;
+  user_id: string | null;
+  guest_token_hash: string | null;
+  status: CartStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CartItem {
+  id: string;
+  cart_id: string;
+  product_id: string;
+  quantity: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Address {
+  id: string;
+  user_id: string;
+  full_name: string;
+  phone: string;
+  address_line: string;
+  city: string;
+  state: string;
+  postal_code: string | null;
+  is_default: boolean;
+  created_at: string;
+}
+
+export interface Order {
+  id: string;
+  order_number: string;
+  user_id: string | null;
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  delivery_address: string;
+  subtotal: number;
+  delivery_fee: number;
+  discount_amount: number;
+  tax_amount: number;
+  total_amount: number;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  order_status: OrderStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  product_name: string;
+  product_sku: string;
+  product_image: string | null;
+  unit_price: number;
+  quantity: number;
+  subtotal: number;
+}
+
+export interface Payment {
+  id: string;
+  order_id: string;
+  payment_reference: string;
+  payment_provider: string;
+  amount: number;
+  currency: 'NGN';
+  status: PaymentStatus;
+  verified_at: string | null;
+  created_at: string;
+}
+
+export interface Review {
+  id: string;
+  product_id: string;
+  user_id: string;
+  rating: number;
+  review_title: string | null;
+  review_text: string;
+  is_approved: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WishlistItem {
+  id: string;
+  user_id: string;
+  product_id: string;
+  created_at: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  discount_type: DiscountType;
+  discount_value: number;
+  minimum_order_amount: number;
+  usage_limit: number | null;
+  used_count: number;
+  start_date: string | null;
+  expiry_date: string | null;
+  is_active: boolean;
+}
+
+export interface InventoryLog {
+  id: string;
+  product_id: string;
+  previous_quantity: number;
+  adjustment_quantity: number;
+  new_quantity: number;
+  reason: string;
+  adjusted_by: string | null;
+  created_at: string;
+}
+
+export interface OrderStatusHistory {
+  id: string;
+  order_id: string;
+  previous_status: OrderStatus | null;
+  new_status: OrderStatus;
+  changed_by: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface StoreSetting {
+  id: string;
+  setting_key: string;
+  setting_value: unknown;
+  updated_at: string;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  subject: string;
+  message: string;
+  status: ContactMessageStatus;
+  created_at: string;
+}

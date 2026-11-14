@@ -1,0 +1,6 @@
+{
+  "name": "SactechMart",
+  "description": "Modern Nigerian e-commerce shopping application and administrative dashboard powered by React, TypeScript, Tailwind CSS, and Supabase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
