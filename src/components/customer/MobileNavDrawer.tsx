@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { Heart, Package, Search, ShieldCheck, ShoppingBag, User, X } from 'lucide-react';
 import { Logo } from '@/src/components/common/Logo';
 import { useAuth } from '@/src/hooks/useAuth';
+import { useCart } from '@/src/hooks/useCart';
 import { ROUTES } from '@/src/lib/config';
 import { cn } from '@/src/utils/cn';
 
@@ -26,6 +27,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   onOpenSearch,
 }) => {
   const { isAuthenticated } = useAuth();
+  const { itemCount } = useCart();
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -95,10 +97,15 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             <Link
               to={ROUTES.CART}
               onClick={onClose}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              <ShoppingBag className="w-4 h-4 text-slate-400" />
-              <span>Shopping Cart</span>
+              <span className="flex items-center gap-3">
+                <ShoppingBag className="w-4 h-4 text-slate-400" />
+                <span>Shopping Cart</span>
+              </span>
+              <span className="font-mono-tabular text-xs font-semibold text-slate-500">
+                {itemCount}
+              </span>
             </Link>
             <Link
               to={ROUTES.WISHLIST}

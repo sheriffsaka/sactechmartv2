@@ -290,3 +290,48 @@ export interface HomepageStorefrontData {
   testimonials: PublicReview[];
 }
 
+export type CartAvailabilityStatus =
+  | 'in_stock'
+  | 'low_stock'
+  | 'exceeds_stock'
+  | 'out_of_stock'
+  | 'unavailable';
+
+export interface CartItemDetail {
+  id: string;
+  cart_id: string;
+  product_id: string;
+  quantity: number;
+  product_name: string;
+  product_slug: string;
+  product_sku: string;
+  regular_price: number;
+  discount_price: number | null;
+  unit_price: number;
+  subtotal: number;
+  stock_quantity: number;
+  low_stock_threshold: number;
+  is_active: boolean;
+  category_name: string | null;
+  category_slug: string | null;
+  primary_image_url: string | null;
+  availability_status: CartAvailabilityStatus;
+  updated_at: string;
+}
+
+export interface CartSummary {
+  cartId: string | null;
+  items: CartItemDetail[];
+  itemCount: number;
+  subtotal: number;
+  hasUnavailableItems: boolean;
+  hasStockIssues: boolean;
+}
+
+export interface CartMergeResult {
+  merged_count: number;
+  adjusted_count: number;
+  removed_count: number;
+}
+
+

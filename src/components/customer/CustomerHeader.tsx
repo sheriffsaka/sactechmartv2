@@ -6,6 +6,7 @@ import { Input } from '@/src/components/common/Input';
 import { Logo } from '@/src/components/common/Logo';
 import { Modal } from '@/src/components/common/Modal';
 import { useAuth } from '@/src/hooks/useAuth';
+import { useCart } from '@/src/hooks/useCart';
 import { ROUTES } from '@/src/lib/config';
 import { databaseService } from '@/src/services/database.service';
 import type { ProductCatalogItem } from '@/src/types/database.types';
@@ -24,6 +25,7 @@ const PRIMARY_NAV = [
 
 export const CustomerHeader: React.FC = () => {
   const { isAuthenticated, user, isConfigured } = useAuth();
+  const { itemCount } = useCart();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -141,11 +143,11 @@ export const CustomerHeader: React.FC = () => {
             <Link
               to={ROUTES.CART}
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-3.5 text-xs sm:text-sm font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
-              aria-label="Shopping cart, 0 items"
+              aria-label={`Shopping cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
             >
               <ShoppingBag className="w-4 h-4 text-teal-400" aria-hidden="true" />
               <span>Cart</span>
-              <span className="font-mono-tabular text-xs text-slate-300">(0)</span>
+              <span className="font-mono-tabular text-xs text-slate-300">({itemCount})</span>
             </Link>
           </div>
         </div>

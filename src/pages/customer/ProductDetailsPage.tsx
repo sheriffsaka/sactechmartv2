@@ -8,6 +8,7 @@ import { ProductCard } from '@/src/components/customer/ProductCard';
 import { ProductImageFrame } from '@/src/components/customer/ProductImageFrame';
 import { StarRating } from '@/src/components/customer/StarRating';
 import { useAuth } from '@/src/hooks/useAuth';
+import { useCart } from '@/src/hooks/useCart';
 import { useToast } from '@/src/hooks/useToast';
 import { ROUTES } from '@/src/lib/config';
 import { databaseService } from '@/src/services/database.service';
@@ -18,7 +19,9 @@ import { formatNaira } from '@/src/utils/currency';
 export const ProductDetailsPage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const { isConfigured } = useAuth();
+  const { addToCart, getProductCartQuantity } = useCart();
   const { showToast } = useToast();
+  const [addingToCart, setAddingToCart] = useState(false);
 
   const [product, setProduct] = useState<ProductDetailsData | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<ProductCatalogItem[]>([]);
@@ -161,6 +164,8 @@ export const ProductDetailsPage: React.FC = () => {
 
   const isOutOfStock = product.stock_quantity <= 0;
   const maxQuantity = Math.max(0, product.stock_quantity);
+  const inCartQuantity = getProductCartQuantity(product.id);
+  const remainingAvailable = Math.max(0, maxQuantity - inCartQuantity);
 
   const handleDecrement = () => {
     setQuantity((prev) => Math.max(1, prev - 1));
@@ -178,7 +183,7 @@ export const ProductDetailsPage: React.FC = () => {
     setQuantity((prev) => Math.min(maxQuantity, prev + 1));
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (isOutOfStock) {
       showToast({
         title: 'Product out of stock',
@@ -188,20 +193,21 @@ export const ProductDetailsPage: React.FC = () => {
       return;
     }
 
-    if (quantity > maxQuantity) {
+    if (quantity > remainingAvailable) {
       showToast({
-        title: 'Insufficient stock',
-        message: `Only ${maxQuantity} unit(s) available.`,
+        title: 'Stock limit exceeded',
+        message:
+          inCartQuantity > 0
+            ? `You already have ${inCartQuantity} unit(s) in your cart. Only ${remainingAvailable} more can be added.`
+            : `Only ${maxQuantity} unit(s) available.`,
         variant: 'warning',
       });
       return;
     }
 
-    showToast({
-      title: 'Stock availability verified',
-      message: `${quantity} × ${product.name} ready. Persistent cart & checkout launch in Phase 3 & 4.`,
-      variant: 'success',
-    });
+    setAddingToCart(true);
+    await addToCart(product.id, quantity, product.name);
+    setAddingToCart(false);
   };
 
   return (
@@ -371,13 +377,23 @@ export const ProductDetailsPage: React.FC = () => {
               variant={isOutOfStock ? 'outline' : 'primary'}
               size="lg"
               disabled={isOutOfStock}
-              onClick={handleAddToCart}
+              isLoading={addingToCart}
+              onClick={() => void handleAddToCart()}
               leftIcon={<ShoppingBag className="w-4 h-4" />}
               className="flex-1"
             >
               {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
             </Button>
           </div>
+          {inCartQuantity > 0 && (
+            <p className="text-xs text-slate-500">
+              Currently <span className="font-mono-tabular font-semibold text-slate-800">{inCartQuantity}</span> in your{' '}
+              <Link to={ROUTES.CART} className="font-medium text-teal-700 hover:underline">
+                shopping cart
+              </Link>
+              .
+            </p>
+          )}
 
           {/* Description */}
           <div className="border-t border-slate-200 pt-6 space-y-2.5">

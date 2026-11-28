@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, ShoppingBag } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
+import { useCart } from '@/src/hooks/useCart';
 import { useToast } from '@/src/hooks/useToast';
 import { ROUTES } from '@/src/lib/config';
 import type { ProductCatalogItem } from '@/src/types/database.types';
@@ -15,6 +16,8 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { showToast } = useToast();
+  const { addToCart, getProductCartQuantity } = useCart();
+  const [adding, setAdding] = useState(false);
 
   const hasDiscount =
     product.discount_price !== null &&
@@ -25,8 +28,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const isOutOfStock = product.stock_quantity <= 0;
   const isLowStock = !isOutOfStock && product.stock_quantity <= product.low_stock_threshold;
   const productUrl = `${ROUTES.PRODUCT}${encodeURIComponent(product.slug)}`;
+  const inCartQty = getProductCartQuantity(product.id);
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (isOutOfStock) {
       showToast({
         title: 'Product unavailable',
@@ -36,11 +40,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       return;
     }
 
-    showToast({
-      title: 'Stock verified',
-      message: `${product.name} (${product.stock_quantity} available). Full shopping cart persistence activates in Phase 3.`,
-      variant: 'info',
-    });
+    if (inCartQty >= product.stock_quantity) {
+      showToast({
+        title: 'Stock limit reached',
+        message: `You already have all ${product.stock_quantity} available unit(s) in your cart.`,
+        variant: 'warning',
+      });
+      return;
+    }
+
+    setAdding(true);
+    await addToCart(product.id, 1, product.name);
+    setAdding(false);
   };
 
   return (
@@ -116,7 +127,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               variant={isOutOfStock ? 'outline' : 'primary'}
               size="sm"
               disabled={isOutOfStock}
-              onClick={handleAddToCart}
+              isLoading={adding}
+              onClick={() => void handleAddToCart()}
               leftIcon={<ShoppingBag className="w-3.5 h-3.5" />}
             >
               {isOutOfStock ? 'Unavailable' : 'Add to Cart'}
