@@ -218,3 +218,75 @@ export interface ContactMessage {
   status: ContactMessageStatus;
   created_at: string;
 }
+
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  created_at: string;
+}
+
+export interface PublicReview {
+  id: string;
+  product_id: string;
+  rating: number;
+  review_title: string | null;
+  review_text: string;
+  created_at: string;
+  reviewer_name: string;
+  product_name?: string;
+  product_slug?: string;
+}
+
+export interface CategoryWithCount extends Category {
+  product_count: number;
+}
+
+export interface ProductCatalogItem extends Product {
+  category: Pick<Category, 'id' | 'name' | 'slug'> | null;
+  primary_image_url: string | null;
+  images: ProductImage[];
+  average_rating: number;
+  review_count: number;
+}
+
+export interface ProductDetailsData extends ProductCatalogItem {
+  reviews: PublicReview[];
+}
+
+export type ProductSortOption =
+  | 'newest'
+  | 'price_asc'
+  | 'price_desc'
+  | 'popularity'
+  | 'rating_desc';
+
+export interface CatalogFilterParams {
+  search?: string;
+  categorySlug?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  inStockOnly?: boolean;
+  sortBy?: ProductSortOption;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface HeroBannerConfig {
+  eyebrow: string;
+  headline: string;
+  subheadline: string;
+  ctaLabel: string;
+  ctaTo: string;
+  imageUrl: string | null;
+}
+
+export interface HomepageStorefrontData {
+  hero: HeroBannerConfig;
+  featuredCategories: CategoryWithCount[];
+  featuredProducts: ProductCatalogItem[];
+  newArrivals: ProductCatalogItem[];
+  specialOffers: ProductCatalogItem[];
+  bestSelling: ProductCatalogItem[];
+  testimonials: PublicReview[];
+}
+

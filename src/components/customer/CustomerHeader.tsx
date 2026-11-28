@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { ArrowRight, Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { Input } from '@/src/components/common/Input';
 import { Logo } from '@/src/components/common/Logo';
 import { Modal } from '@/src/components/common/Modal';
 import { useAuth } from '@/src/hooks/useAuth';
 import { ROUTES } from '@/src/lib/config';
+import { databaseService } from '@/src/services/database.service';
+import type { ProductCatalogItem } from '@/src/types/database.types';
 import { cn } from '@/src/utils/cn';
+import { formatNaira } from '@/src/utils/currency';
 import { MobileNavDrawer } from './MobileNavDrawer';
+import { ProductImageFrame } from './ProductImageFrame';
 
 const PRIMARY_NAV = [
   { label: 'Home', to: ROUTES.HOME, exact: true },
@@ -19,11 +23,41 @@ const PRIMARY_NAV = [
 ];
 
 export const CustomerHeader: React.FC = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isConfigured } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<ProductCatalogItem[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+
+  useEffect(() => {
+    if (!searchOpen || !isConfigured) {
+      setSuggestions([]);
+      return undefined;
+    }
+
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      return undefined;
+    }
+
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setLoadingSuggestions(true);
+      const res = await databaseService.getSearchSuggestions(trimmed, 5);
+      if (active) {
+        setSuggestions(res.data ?? []);
+        setLoadingSuggestions(false);
+      }
+    }, 220);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [searchQuery, searchOpen, isConfigured]);
 
   const handleSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -130,19 +164,76 @@ export const CustomerHeader: React.FC = () => {
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}
         title="Search SactechMart"
-        description="Find products by name, SKU, or category across our catalogue."
-        size="sm"
+        description="Search by product name, description, SKU, or category."
+        size="md"
       >
         <form onSubmit={handleSearchSubmit} className="space-y-4">
           <Input
             label="Search term"
-            placeholder="e.g. Wireless headphones, laptop stand..."
+            placeholder="e.g. Wireless headphones, laptop stand, SKU..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             leftIcon={<Search className="w-4 h-4" />}
+            rightElement={
+              searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="rounded-md p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Clear search term"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              ) : null
+            }
             autoFocus
           />
-          <div className="flex items-center justify-end gap-2">
+
+          {loadingSuggestions && (
+            <p className="text-xs text-slate-500">Searching catalogue...</p>
+          )}
+
+          {!loadingSuggestions && suggestions.length > 0 && (
+            <div className="rounded-lg border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+              {suggestions.map((item) => {
+                const effectivePrice =
+                  item.discount_price !== null && item.discount_price < item.price
+                    ? item.discount_price
+                    : item.price;
+
+                return (
+                  <Link
+                    key={item.id}
+                    to={`${ROUTES.PRODUCT}${encodeURIComponent(item.slug)}`}
+                    onClick={() => setSearchOpen(false)}
+                    className="flex items-center justify-between gap-3 p-2.5 hover:bg-slate-50 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ProductImageFrame
+                        src={item.primary_image_url}
+                        alt={item.name}
+                        aspectClassName="w-11 h-11 rounded-md shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">{item.name}</p>
+                        <p className="text-xs text-slate-500 truncate">
+                          {item.category?.name ?? 'General'} · <span className="font-mono-tabular">{item.sku}</span>
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono-tabular text-xs font-semibold text-slate-900">
+                        {formatNaira(effectivePrice)}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setSearchOpen(false)}>
               Cancel
             </Button>
