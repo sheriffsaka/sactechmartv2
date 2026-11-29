@@ -24,6 +24,7 @@ import { useCart } from '@/src/hooks/useCart';
 import { useToast } from '@/src/hooks/useToast';
 import { ROUTES } from '@/src/lib/config';
 import { checkoutService } from '@/src/services/checkout.service';
+import { paymentService } from '@/src/services/payment.service';
 import type { Address, CheckoutQuote, PaymentMethod } from '@/src/types/database.types';
 import { cn } from '@/src/utils/cn';
 import { formatNaira } from '@/src/utils/currency';
@@ -290,9 +291,8 @@ export const CheckoutPage: React.FC = () => {
       guestHash
     );
 
-    setSubmitting(false);
-
     if (orderRes.error || !orderRes.data) {
+      setSubmitting(false);
       showToast({
         title: 'Order could not be placed',
         message: orderRes.error ?? 'Unable to create order.',
@@ -305,16 +305,51 @@ export const CheckoutPage: React.FC = () => {
 
     await refreshCart();
     const createdOrder = orderRes.data;
+    const confirmationUrl = `${ROUTES.ORDER_CONFIRMATION}/${encodeURIComponent(createdOrder.order.order_number)}?email=${encodeURIComponent(createdOrder.order.customer_email)}`;
+
+    if (createdOrder.order.payment_method === 'paystack') {
+      paymentService.savePendingPaymentContext({
+        orderNumber: createdOrder.order.order_number,
+        customerEmail: createdOrder.order.customer_email,
+      });
+
+      const initRes = await paymentService.initializePaystackPayment({
+        orderNumber: createdOrder.order.order_number,
+        customerEmail: createdOrder.order.customer_email,
+      });
+
+      setSubmitting(false);
+
+      if (initRes.error || !initRes.data) {
+        showToast({
+          title: 'Order reserved — Paystack initialization failed',
+          message:
+            initRes.error ??
+            'Your order was created and stock reserved. Complete Paystack payment from the order confirmation page.',
+          variant: 'warning',
+        });
+        navigate(confirmationUrl, { state: { confirmation: createdOrder } });
+        return;
+      }
+
+      paymentService.savePendingPaymentContext({
+        orderNumber: initRes.data.order_number,
+        customerEmail: createdOrder.order.customer_email,
+        reference: initRes.data.reference,
+      });
+
+      window.location.assign(initRes.data.authorization_url);
+      return;
+    }
+
+    setSubmitting(false);
     showToast({
       title: 'Order placed',
       message: `Reference ${createdOrder.order.order_number} created successfully.`,
       variant: 'success',
     });
 
-    navigate(
-      `${ROUTES.ORDER_CONFIRMATION}/${encodeURIComponent(createdOrder.order.order_number)}?email=${encodeURIComponent(createdOrder.order.customer_email)}`,
-      { state: { confirmation: createdOrder } }
-    );
+    navigate(confirmationUrl, { state: { confirmation: createdOrder } });
   };
 
   if (cartLoading) {
@@ -664,7 +699,7 @@ export const CheckoutPage: React.FC = () => {
                       )}
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">
-                      Reserves your inventory for 15 minutes pending verified Paystack card, bank, or transfer payment (Phase 5).
+                      Pay securely via card, bank transfer, or USSD on Paystack. Inventory is reserved for 15 minutes during checkout.
                     </p>
                   </button>
                 )}
@@ -812,7 +847,7 @@ export const CheckoutPage: React.FC = () => {
           >
             {paymentMethod === 'pay_on_delivery'
               ? 'Place Order (Pay on Delivery)'
-              : 'Create Order & Reserve Stock'}
+              : 'Pay Now with Paystack'}
           </Button>
 
           <p className="text-[11px] text-slate-500 leading-relaxed text-center">

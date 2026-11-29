@@ -198,5 +198,11 @@ function normalizeOrderConfirmation(raw: OrderConfirmationDetails): OrderConfirm
       subtotal: Number(item.subtotal) || 0,
     })),
     reservation_expires_at: raw.reservation_expires_at ?? null,
+    latest_payment: raw.latest_payment
+      ? {
+          ...raw.latest_payment,
+          amount: Number(raw.latest_payment.amount) || 0,
+        }
+      : null,
   };
 }

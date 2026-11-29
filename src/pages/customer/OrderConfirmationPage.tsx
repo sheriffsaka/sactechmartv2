@@ -1,14 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Clock, Printer, Search, ShoppingBag } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Printer,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+} from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { Input } from '@/src/components/common/Input';
 import { Skeleton } from '@/src/components/common/Skeleton';
 import { ProductImageFrame } from '@/src/components/customer/ProductImageFrame';
 import { useAuth } from '@/src/hooks/useAuth';
+import { useToast } from '@/src/hooks/useToast';
 import { ROUTES } from '@/src/lib/config';
 import { checkoutService } from '@/src/services/checkout.service';
+import { paymentService } from '@/src/services/payment.service';
 import type { OrderConfirmationDetails } from '@/src/types/database.types';
 import { formatNaira } from '@/src/utils/currency';
 import { isValidEmail, validateRequired } from '@/src/utils/validation';
@@ -25,6 +36,7 @@ export const OrderConfirmationPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const { isAuthenticated, user } = useAuth();
+  const { showToast } = useToast();
 
   const stateConfirmation = (location.state as { confirmation?: OrderConfirmationDetails } | null)
     ?.confirmation;
@@ -41,6 +53,8 @@ export const OrderConfirmationPage: React.FC = () => {
     Boolean(paramOrderNumber && !stateConfirmation)
   );
   const [error, setError] = useState<string | null>(null);
+  const [initializingPayment, setInitializingPayment] = useState(false);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
 
   const fetchOrder = useCallback(async (orderRef: string, email: string) => {
     setLoading(true);
@@ -160,9 +174,69 @@ export const OrderConfirmationPage: React.FC = () => {
     );
   }
 
-  const { order, items, reservation_expires_at } = confirmation;
+  const { order, items, reservation_expires_at, latest_payment } = confirmation;
   const isPaystackPending =
-    order.payment_method === 'paystack' && order.payment_status === 'pending';
+    order.payment_method === 'paystack' &&
+    order.payment_status === 'pending' &&
+    order.order_status === 'pending_payment';
+
+  const handleCompletePaystackPayment = async () => {
+    setInitializingPayment(true);
+    const res = await paymentService.initializePaystackPayment({
+      orderNumber: order.order_number,
+      customerEmail: order.customer_email,
+    });
+    setInitializingPayment(false);
+
+    if (res.error || !res.data) {
+      showToast({
+        title: 'Payment initialization failed',
+        message: res.error ?? 'Unable to connect to Paystack right now.',
+        variant: 'error',
+      });
+      return;
+    }
+
+    paymentService.savePendingPaymentContext({
+      orderNumber: res.data.order_number,
+      customerEmail: order.customer_email,
+      reference: res.data.reference,
+    });
+    window.location.assign(res.data.authorization_url);
+  };
+
+  const handleVerifyLatestPayment = async () => {
+    const ref = latest_payment?.payment_reference;
+    if (!ref) return;
+
+    setVerifyingPayment(true);
+    const res = await paymentService.verifyPaystackPayment(ref, order.order_number);
+    setVerifyingPayment(false);
+
+    if (res.error || !res.data) {
+      showToast({
+        title: 'Verification unavailable',
+        message: res.error ?? 'Could not verify transaction with Paystack.',
+        variant: 'error',
+      });
+      return;
+    }
+
+    if (res.data.verified) {
+      showToast({
+        title: 'Payment confirmed',
+        message: `Transaction ${ref} verified and settled.`,
+        variant: 'success',
+      });
+      await fetchOrder(order.order_number, emailQuery || order.customer_email);
+    } else {
+      showToast({
+        title: 'Payment still pending',
+        message: res.data.gateway_response || 'Transaction has not succeeded yet.',
+        variant: 'warning',
+      });
+    }
+  };
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
@@ -220,24 +294,72 @@ export const OrderConfirmationPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Paystack Reservation Notice */}
+        {/* Verified Payment Details */}
+        {order.payment_status === 'paid' && latest_payment && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-slate-700">
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-semibold text-slate-900">
+                  Paystack transaction verified
+                </p>
+                <p className="font-mono-tabular text-slate-600">
+                  Ref: {latest_payment.payment_reference}
+                  {latest_payment.channel ? ` · ${latest_payment.channel.replace(/_/g, ' ')}` : ''}
+                </p>
+              </div>
+            </div>
+            {latest_payment.verified_at && (
+              <span className="font-mono-tabular text-slate-500">
+                Verified {new Date(latest_payment.verified_at).toLocaleString('en-NG')}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Paystack Action Bar for Pending Orders */}
         {isPaystackPending && (
-          <div className="flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50/60 p-4 text-sm text-slate-800">
-            <Clock className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="font-semibold text-slate-900">
-                Inventory reserved — awaiting Paystack payment verification
-              </p>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Your order items have been reserved in PostgreSQL
-                {reservation_expires_at
-                  ? ` until ${new Date(reservation_expires_at).toLocaleTimeString('en-NG', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}`
-                  : ''}
-                . Live Paystack checkout initialization and backend verification webhook integration will be added in Phase 5.
-              </p>
+          <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-4 sm:p-5 space-y-3">
+            <div className="flex items-start gap-3 text-sm text-slate-800">
+              <Clock className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-semibold text-slate-900">
+                  Inventory reserved — complete your Paystack payment
+                </p>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Your order items are reserved
+                  {reservation_expires_at
+                    ? ` until ${new Date(reservation_expires_at).toLocaleTimeString('en-NG', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : ''}
+                  . Click below to pay securely on Paystack or verify an already-completed transfer.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1 print:hidden">
+              <Button
+                variant="primary"
+                size="sm"
+                isLoading={initializingPayment}
+                onClick={() => void handleCompletePaystackPayment()}
+                leftIcon={<CreditCard className="w-4 h-4" />}
+              >
+                Complete Payment with Paystack
+              </Button>
+              {latest_payment?.payment_reference && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  isLoading={verifyingPayment}
+                  onClick={() => void handleVerifyLatestPayment()}
+                  leftIcon={<RefreshCw className="w-4 h-4" />}
+                >
+                  Verify Payment Status
+                </Button>
+              )}
             </div>
           </div>
         )}

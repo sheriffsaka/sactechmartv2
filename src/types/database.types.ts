@@ -144,6 +144,8 @@ export interface Payment {
   amount: number;
   currency: 'NGN';
   status: PaymentStatus;
+  channel?: string | null;
+  gateway_response?: string | null;
   verified_at: string | null;
   created_at: string;
 }
@@ -375,6 +377,35 @@ export interface OrderConfirmationDetails {
   };
   items: OrderItem[];
   reservation_expires_at: string | null;
+  latest_payment?: Payment | null;
+}
+
+export interface PaystackInitializeResult {
+  authorization_url: string;
+  access_code: string;
+  reference: string;
+  order_number: string;
+  amount: number;
+  currency: 'NGN';
+  reservation_expires_at: string | null;
+}
+
+export interface PaystackVerifyResult {
+  verified: boolean;
+  status: string;
+  already_processed?: boolean;
+  order_id?: string;
+  order_number?: string | null;
+  customer_email?: string | null;
+  order_status?: string;
+  payment_status?: string;
+  payment_reference?: string;
+  amount?: number;
+  currency?: string;
+  channel?: string | null;
+  gateway_response?: string;
+  stock_attention_required?: boolean;
+  error?: string;
 }
 
 
