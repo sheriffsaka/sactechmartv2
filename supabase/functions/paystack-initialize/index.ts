@@ -1,10 +1,92 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-import { buildCorsHeaders, jsonResponse, resolveAllowedOrigin } from '../_shared/cors.ts';
-import {
-  getPaystackApiKey,
-  PAYSTACK_API_BASE,
-  sanitizeCallbackUrl,
-} from '../_shared/paystack.ts';
+
+const PAYSTACK_API_BASE = 'https://api.paystack.co';
+const LOCAL_ORIGIN_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+const CLOUD_RUN_PREVIEW_PATTERN = /^https:\/\/[a-z0-9-]+\.run\.app$/i;
+
+function resolveAllowedOrigin(req: Request): string {
+  const requestOrigin = req.headers.get('origin')?.trim() ?? '';
+  const configuredAppUrl = Deno.env.get('APP_URL')?.trim() ?? '';
+  const extraAllowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  if (requestOrigin) {
+    if (
+      extraAllowed.includes(requestOrigin) ||
+      (configuredAppUrl && requestOrigin === configuredAppUrl.replace(/\/$/, '')) ||
+      LOCAL_ORIGIN_PATTERN.test(requestOrigin) ||
+      CLOUD_RUN_PREVIEW_PATTERN.test(requestOrigin)
+    ) {
+      return requestOrigin;
+    }
+  }
+
+  return configuredAppUrl ? configuredAppUrl.replace(/\/$/, '') : 'http://localhost:3000';
+}
+
+function buildCorsHeaders(req: Request): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': resolveAllowedOrigin(req),
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
+function jsonResponse(req: Request, body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...buildCorsHeaders(req),
+      'Content-Type': 'application/json',
+    },
+  });
+}
+
+function getPaystackApiKey(): string {
+  const key =
+    Deno.env.get('PAYSTACK_RESTRICTED_KEY')?.trim() ||
+    Deno.env.get('PAYSTACK_SECRET_KEY')?.trim();
+  if (!key) {
+    throw new Error(
+      'Paystack API key is not configured. Set PAYSTACK_SECRET_KEY in Supabase Edge Function secrets.'
+    );
+  }
+  return key;
+}
+
+function sanitizeCallbackUrl(rawUrl: string | undefined, fallbackOrigin: string): string {
+  const baseOrigin = fallbackOrigin.replace(/\/$/, '');
+  const fallback = `${baseOrigin}/payment/callback`;
+
+  if (!rawUrl) return fallback;
+
+  try {
+    const parsed = new URL(rawUrl);
+    const isHttpLocal =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    if (parsed.protocol !== 'https:' && !isHttpLocal) {
+      return fallback;
+    }
+
+    const baseParsed = new URL(baseOrigin);
+    if (parsed.origin !== baseParsed.origin) {
+      return fallback;
+    }
+
+    const clean = new URL('/payment/callback', parsed.origin);
+    const orderNum = parsed.searchParams.get('orderNumber');
+    if (orderNum) {
+      clean.searchParams.set('orderNumber', orderNum);
+    }
+    return clean.toString();
+  } catch {
+    return fallback;
+  }
+}
 
 interface InitializePayload {
   orderNumber?: string;
@@ -38,7 +120,6 @@ Deno.serve(async (req: Request) => {
       return jsonResponse(req, { error: 'Order reference number is required.' }, 400);
     }
 
-    // Identify caller (if authenticated) without trusting client claims
     let actorUserId: string | null = null;
     let actorIsAdmin = false;
     const authHeader = req.headers.get('authorization');
@@ -67,7 +148,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Validate order ownership, reservation status, and authoritative NGN total on PostgreSQL
     const { data: orderPrep, error: prepError } = await supabaseAdmin.rpc(
       'prepare_order_for_payment',
       {
