@@ -19,6 +19,8 @@ export const ROUTES = {
   PRODUCT_DETAIL: '/product/:slug',
   CART: '/cart',
   CHECKOUT: '/checkout',
+  ORDER_CONFIRMATION: '/order-confirmation',
+  ORDER_CONFIRMATION_DETAIL: '/order-confirmation/:orderNumber',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',

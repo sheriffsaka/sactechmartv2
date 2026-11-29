@@ -334,4 +334,48 @@ export interface CartMergeResult {
   removed_count: number;
 }
 
+export interface CheckoutPaymentMethodsConfig {
+  paystack: boolean;
+  pay_on_delivery: boolean;
+}
+
+export interface CheckoutQuote {
+  subtotal: number;
+  delivery_fee: number;
+  discount_amount: number;
+  tax_amount: number;
+  total_amount: number;
+  coupon_code: string | null;
+  coupon_valid: boolean;
+  coupon_message: string | null;
+  payment_methods: CheckoutPaymentMethodsConfig;
+  item_count: number;
+  has_issues: boolean;
+}
+
+export interface CreateCheckoutOrderPayload {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  addressLine: string;
+  city: string;
+  state: string;
+  deliveryInstructions?: string;
+  paymentMethod: PaymentMethod;
+  couponCode?: string;
+  idempotencyKey: string;
+}
+
+export interface OrderConfirmationDetails {
+  order: Order & {
+    city?: string | null;
+    state?: string | null;
+    delivery_instructions?: string | null;
+    coupon_code?: string | null;
+  };
+  items: OrderItem[];
+  reservation_expires_at: string | null;
+}
+
+
 

@@ -23,6 +23,7 @@ import { LoginPage } from '@/src/pages/customer/LoginPage';
 import { MyAccountPage } from '@/src/pages/customer/MyAccountPage';
 import { MyOrdersPage } from '@/src/pages/customer/MyOrdersPage';
 import { NotFoundPage } from '@/src/pages/customer/NotFoundPage';
+import { OrderConfirmationPage } from '@/src/pages/customer/OrderConfirmationPage';
 import { ProductDetailsPage } from '@/src/pages/customer/ProductDetailsPage';
 import { RegisterPage } from '@/src/pages/customer/RegisterPage';
 import { ShopPage } from '@/src/pages/customer/ShopPage';
@@ -50,6 +51,8 @@ export const AppRoutes: React.FC = () => {
           <Route path={ROUTES.PRODUCT_DETAIL} element={<ProductDetailsPage />} />
           <Route path={ROUTES.CART} element={<CartPage />} />
           <Route path={ROUTES.CHECKOUT} element={<CheckoutPage />} />
+          <Route path={ROUTES.ORDER_CONFIRMATION} element={<OrderConfirmationPage />} />
+          <Route path={ROUTES.ORDER_CONFIRMATION_DETAIL} element={<OrderConfirmationPage />} />
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
           <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
           <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />

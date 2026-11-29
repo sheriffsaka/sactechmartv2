@@ -44,6 +44,11 @@ export const CustomerFooter: React.FC = () => {
                   Checkout
                 </Link>
               </li>
+              <li>
+                <Link to={ROUTES.ORDER_CONFIRMATION} className="hover:text-slate-900 transition-colors">
+                  Track Order
+                </Link>
+              </li>
             </ul>
           </div>
 
