@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
@@ -12,7 +12,7 @@ import { isValidEmail, validateRequired } from '@/src/utils/validation';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { isConfigured, refreshSession } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading, isConfigured } = useAuth();
   const { showToast } = useToast();
 
   const [email, setEmail] = useState('');
@@ -20,6 +20,13 @@ export const AdminLoginPage: React.FC = () => {
   const [errors, setErrors] = useState<{ email?: string | null; password?: string | null }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && isAdmin && !submittingRef.current) {
+      navigate(ROUTES.ADMIN_DASHBOARD, { replace: true });
+    }
+  }, [isLoading, isAuthenticated, isAdmin, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,9 +44,11 @@ export const AdminLoginPage: React.FC = () => {
 
     setErrors({});
     setSubmitting(true);
+    submittingRef.current = true;
     const signInResult = await authService.signIn({ email, password });
 
     if (signInResult.error || !signInResult.data?.user) {
+      submittingRef.current = false;
       setSubmitting(false);
       const errMessage = signInResult.error || 'Unable to verify administrator credentials.';
       setFormError(errMessage);
@@ -50,6 +59,7 @@ export const AdminLoginPage: React.FC = () => {
     const roleResult = await authService.getUserRole(signInResult.data.user.id);
     if (roleResult.data !== 'admin' && roleResult.data !== 'super_admin') {
       await authService.signOut();
+      submittingRef.current = false;
       setSubmitting(false);
       const deniedMsg = 'This account does not have administrator permissions.';
       setFormError(deniedMsg);
@@ -57,10 +67,10 @@ export const AdminLoginPage: React.FC = () => {
       return;
     }
 
-    await refreshSession();
+    submittingRef.current = false;
     setSubmitting(false);
     showToast({ title: 'Administrator signed in', variant: 'success' });
-    navigate(ROUTES.ADMIN_DASHBOARD);
+    navigate(ROUTES.ADMIN_DASHBOARD, { replace: true });
   };
 
   return (
@@ -136,10 +146,10 @@ export const AdminLoginPage: React.FC = () => {
 
           <div className="border-t border-slate-100 pt-4 text-center">
             <Link
-              to={ROUTES.ADMIN_DASHBOARD}
-              className="text-xs font-medium text-teal-700 hover:text-teal-800"
+              to={ROUTES.LOGIN}
+              className="text-xs font-medium text-slate-600 hover:text-slate-900"
             >
-              Preview Admin Dashboard Shell →
+              Looking for customer account sign-in? Go to Customer Login →
             </Link>
           </div>
         </div>

@@ -446,5 +446,152 @@ export interface AccountOverviewStats {
   wishlistCount: number;
 }
 
+export interface AdminDashboardSummary {
+  total_products: number;
+  active_products: number;
+  out_of_stock_products: number;
+  low_stock_products: number;
+  total_orders: number;
+  pending_orders: number;
+  completed_orders: number;
+  cancelled_orders: number;
+  guest_orders: number;
+  registered_orders: number;
+  total_customers: number;
+  total_sales: number;
+  average_order_value: number;
+}
 
+export interface AdminDailySalesPoint {
+  date: string;
+  label: string;
+  orders: number;
+  revenue: number;
+}
 
+export interface AdminOrderDistributionItem {
+  status: OrderStatus;
+  count: number;
+}
+
+export interface AdminBestSellingProduct {
+  product_id: string | null;
+  product_name: string;
+  product_sku: string;
+  units_sold: number;
+  revenue: number;
+}
+
+export interface AdminRecentOrderRow {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  customer_email: string;
+  total_amount: number;
+  payment_method: PaymentMethod;
+  payment_status: PaymentStatus;
+  order_status: OrderStatus;
+  is_guest: boolean;
+  created_at: string;
+}
+
+export interface AdminLowStockItem {
+  id: string;
+  name: string;
+  sku: string;
+  stock_quantity: number;
+  low_stock_threshold: number;
+}
+
+export interface AdminDashboardOverview {
+  summary: AdminDashboardSummary;
+  sales_series: AdminDailySalesPoint[];
+  order_distribution: AdminOrderDistributionItem[];
+  best_selling_products: AdminBestSellingProduct[];
+  recent_orders: AdminRecentOrderRow[];
+  low_stock_items: AdminLowStockItem[];
+}
+
+export interface AdminProductRecord extends Product {
+  category: Pick<Category, 'id' | 'name' | 'slug'> | null;
+  images: ProductImage[];
+  primary_image_url: string | null;
+}
+
+export interface AdminSaveProductInput {
+  id?: string | null;
+  category_id: string | null;
+  name: string;
+  slug: string;
+  sku: string;
+  description: string | null;
+  price: number;
+  discount_price: number | null;
+  stock_quantity: number;
+  low_stock_threshold: number;
+  is_featured: boolean;
+  is_active: boolean;
+  image_urls: string[];
+}
+
+export interface AdminSaveCategoryInput {
+  id?: string | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  image_url: string | null;
+  is_active: boolean;
+}
+
+export interface AdminInventoryLogDetail extends InventoryLog {
+  product_name: string;
+  product_sku: string;
+  adjusted_by_name: string | null;
+}
+
+export interface AdminOrderSummary extends Order {
+  city?: string | null;
+  state?: string | null;
+  delivery_instructions?: string | null;
+  coupon_code?: string | null;
+  stock_restored?: boolean;
+  item_count: number;
+}
+
+export interface AdminOrderStatusHistoryEntry extends OrderStatusHistory {
+  changed_by_name: string | null;
+}
+
+export interface AdminOrderDetailData {
+  order: Order & {
+    city?: string | null;
+    state?: string | null;
+    delivery_instructions?: string | null;
+    coupon_code?: string | null;
+    stock_restored?: boolean;
+  };
+  items: OrderItem[];
+  payments: Payment[];
+  status_history: AdminOrderStatusHistoryEntry[];
+  reservation_expires_at: string | null;
+}
+
+export interface AdminCustomerSummary {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  order_count: number;
+  total_spent: number;
+  last_order_at: string | null;
+  address_count: number;
+}
+
+export interface AdminCustomerDetailData {
+  profile: Profile;
+  addresses: Address[];
+  orders: AdminOrderSummary[];
+}
