@@ -408,5 +408,43 @@ export interface PaystackVerifyResult {
   error?: string;
 }
 
+export interface CustomerOrderSummary extends Order {
+  city?: string | null;
+  state?: string | null;
+  delivery_instructions?: string | null;
+  coupon_code?: string | null;
+  item_count: number;
+  preview_item_name: string | null;
+  preview_item_image: string | null;
+}
+
+export interface CustomerOrderDetailData {
+  order: Order & {
+    city?: string | null;
+    state?: string | null;
+    delivery_instructions?: string | null;
+    coupon_code?: string | null;
+  };
+  items: OrderItem[];
+  payments: Payment[];
+  status_history: OrderStatusHistory[];
+  reservation_expires_at: string | null;
+}
+
+export interface WishlistProductItem {
+  wishlist_id: string;
+  product_id: string;
+  saved_at: string;
+  product: ProductCatalogItem;
+}
+
+export interface AccountOverviewStats {
+  totalOrders: number;
+  activeOrders: number;
+  completedOrders: number;
+  savedAddresses: number;
+  wishlistCount: number;
+}
+
 
 

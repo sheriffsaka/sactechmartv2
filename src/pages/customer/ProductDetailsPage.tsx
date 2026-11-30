@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Heart, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { Skeleton } from '@/src/components/common/Skeleton';
@@ -10,6 +10,7 @@ import { StarRating } from '@/src/components/customer/StarRating';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useCart } from '@/src/hooks/useCart';
 import { useToast } from '@/src/hooks/useToast';
+import { useWishlist } from '@/src/hooks/useWishlist';
 import { ROUTES } from '@/src/lib/config';
 import { databaseService } from '@/src/services/database.service';
 import type { ProductCatalogItem, ProductDetailsData } from '@/src/types/database.types';
@@ -20,8 +21,10 @@ export const ProductDetailsPage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const { isConfigured } = useAuth();
   const { addToCart, getProductCartQuantity } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const { showToast } = useToast();
   const [addingToCart, setAddingToCart] = useState(false);
+  const [togglingWishlist, setTogglingWishlist] = useState(false);
 
   const [product, setProduct] = useState<ProductDetailsData | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<ProductCatalogItem[]>([]);
@@ -383,6 +386,28 @@ export const ProductDetailsPage: React.FC = () => {
               className="flex-1"
             >
               {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="lg"
+              isLoading={togglingWishlist}
+              onClick={async () => {
+                setTogglingWishlist(true);
+                await toggleWishlist(product.id, product.name);
+                setTogglingWishlist(false);
+              }}
+              aria-pressed={isWishlisted(product.id)}
+              leftIcon={
+                <Heart
+                  className={cn(
+                    'w-4 h-4',
+                    isWishlisted(product.id) ? 'fill-red-600 text-red-600' : 'text-slate-600'
+                  )}
+                />
+              }
+            >
+              {isWishlisted(product.id) ? 'Saved' : 'Save'}
             </Button>
           </div>
           {inCartQuantity > 0 && (

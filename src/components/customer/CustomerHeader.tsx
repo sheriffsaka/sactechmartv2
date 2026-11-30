@@ -7,6 +7,7 @@ import { Logo } from '@/src/components/common/Logo';
 import { Modal } from '@/src/components/common/Modal';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useCart } from '@/src/hooks/useCart';
+import { useWishlist } from '@/src/hooks/useWishlist';
 import { ROUTES } from '@/src/lib/config';
 import { databaseService } from '@/src/services/database.service';
 import type { ProductCatalogItem } from '@/src/types/database.types';
@@ -26,6 +27,7 @@ const PRIMARY_NAV = [
 export const CustomerHeader: React.FC = () => {
   const { isAuthenticated, user, isConfigured } = useAuth();
   const { itemCount } = useCart();
+  const { wishlistCount } = useWishlist();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -126,10 +128,15 @@ export const CustomerHeader: React.FC = () => {
 
             <Link
               to={ROUTES.WISHLIST}
-              className="hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-              aria-label="Wishlist"
+              className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+              aria-label={`Wishlist, ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`}
             >
-              <Heart className="w-4 h-4" />
+              <Heart className="w-4 h-4" aria-hidden="true" />
+              {wishlistCount > 0 && (
+                <span className="font-mono-tabular text-xs font-medium text-slate-700">
+                  ({wishlistCount})
+                </span>
+              )}
             </Link>
 
             <Link

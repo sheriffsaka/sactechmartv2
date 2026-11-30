@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, ShoppingBag } from 'lucide-react';
+import { Eye, Heart, ShoppingBag } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { useCart } from '@/src/hooks/useCart';
 import { useToast } from '@/src/hooks/useToast';
+import { useWishlist } from '@/src/hooks/useWishlist';
 import { ROUTES } from '@/src/lib/config';
 import type { ProductCatalogItem } from '@/src/types/database.types';
+import { cn } from '@/src/utils/cn';
 import { formatNaira } from '@/src/utils/currency';
 import { ProductImageFrame } from './ProductImageFrame';
 import { StarRating } from './StarRating';
@@ -17,7 +19,10 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { showToast } = useToast();
   const { addToCart, getProductCartQuantity } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const [adding, setAdding] = useState(false);
+  const [togglingWishlist, setTogglingWishlist] = useState(false);
+  const savedInWishlist = isWishlisted(product.id);
 
   const hasDiscount =
     product.discount_price !== null &&
@@ -54,19 +59,52 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     setAdding(false);
   };
 
+  const handleToggleWishlist = async (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (togglingWishlist) return;
+    setTogglingWishlist(true);
+    await toggleWishlist(product.id, product.name);
+    setTogglingWishlist(false);
+  };
+
   return (
     <article className="group flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md">
-      <Link
-        to={productUrl}
-        className="block overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
-      >
-        <ProductImageFrame
-          src={product.primary_image_url}
-          alt={product.name}
-          fallbackLabel={product.name}
-          imgClassName="group-hover:scale-[1.02]"
-        />
-      </Link>
+      <div className="relative">
+        <Link
+          to={productUrl}
+          className="block overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
+        >
+          <ProductImageFrame
+            src={product.primary_image_url}
+            alt={product.name}
+            fallbackLabel={product.name}
+            imgClassName="group-hover:scale-[1.02]"
+          />
+        </Link>
+        <button
+          type="button"
+          onClick={(e) => void handleToggleWishlist(e)}
+          disabled={togglingWishlist}
+          aria-pressed={savedInWishlist}
+          aria-label={
+            savedInWishlist
+              ? `Remove ${product.name} from wishlist`
+              : `Save ${product.name} to wishlist`
+          }
+          className={cn(
+            'absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-lg border bg-white/95 backdrop-blur-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600',
+            savedInWishlist
+              ? 'border-red-200 text-red-600 hover:bg-red-50'
+              : 'border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-white'
+          )}
+        >
+          <Heart
+            className={cn('w-4 h-4', savedInWishlist ? 'fill-red-600 text-red-600' : '')}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
 
       <div className="flex flex-1 flex-col justify-between p-4 sm:p-5 gap-4">
         <div className="space-y-2">

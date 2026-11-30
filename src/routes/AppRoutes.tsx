@@ -24,9 +24,11 @@ import { MyAccountPage } from '@/src/pages/customer/MyAccountPage';
 import { MyOrdersPage } from '@/src/pages/customer/MyOrdersPage';
 import { NotFoundPage } from '@/src/pages/customer/NotFoundPage';
 import { OrderConfirmationPage } from '@/src/pages/customer/OrderConfirmationPage';
+import { OrderDetailsPage } from '@/src/pages/customer/OrderDetailsPage';
 import { PaymentCallbackPage } from '@/src/pages/customer/PaymentCallbackPage';
 import { ProductDetailsPage } from '@/src/pages/customer/ProductDetailsPage';
 import { RegisterPage } from '@/src/pages/customer/RegisterPage';
+import { ResetPasswordPage } from '@/src/pages/customer/ResetPasswordPage';
 import { ShopPage } from '@/src/pages/customer/ShopPage';
 import { WishlistPage } from '@/src/pages/customer/WishlistPage';
 
@@ -58,8 +60,10 @@ export const AppRoutes: React.FC = () => {
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
           <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
           <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+          <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
           <Route path={ROUTES.MY_ACCOUNT} element={<MyAccountPage />} />
           <Route path={ROUTES.MY_ORDERS} element={<MyOrdersPage />} />
+          <Route path={ROUTES.MY_ORDER_DETAIL} element={<OrderDetailsPage />} />
           <Route path={ROUTES.WISHLIST} element={<WishlistPage />} />
           <Route path={ROUTES.CONTACT} element={<ContactPage />} />
           <Route path={ROUTES.ABOUT} element={<AboutPage />} />

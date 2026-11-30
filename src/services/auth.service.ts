@@ -80,11 +80,26 @@ export const authService = {
     }
     return executeRequest(async () => {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/login`,
+        redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
       return true;
     }, 'Unable to send password reset instructions.');
+  },
+
+  async updatePassword(newPassword: string): Promise<ApiResult<boolean>> {
+    if (!isSupabaseConfigured) {
+      return {
+        data: null,
+        error: 'Supabase authentication is not configured yet.',
+        statusCode: 503,
+      };
+    }
+    return executeRequest(async () => {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      return true;
+    }, 'Unable to update your password right now.');
   },
 
   async signOut(): Promise<ApiResult<boolean>> {

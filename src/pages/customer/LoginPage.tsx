@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Mail } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { Input } from '@/src/components/common/Input';
@@ -9,16 +9,34 @@ import { ROUTES } from '@/src/lib/config';
 import { authService } from '@/src/services/auth.service';
 import { isValidEmail, validateRequired } from '@/src/utils/validation';
 
+function getSafeRedirectTarget(raw: string | null): string {
+  if (!raw) return ROUTES.MY_ACCOUNT;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
+    return ROUTES.MY_ACCOUNT;
+  }
+  return trimmed;
+}
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { isConfigured, refreshSession } = useAuth();
+  const [searchParams] = useSearchParams();
+  const { isAuthenticated, isLoading, isConfigured, refreshSession } = useAuth();
   const { showToast } = useToast();
+
+  const redirectTarget = getSafeRedirectTarget(searchParams.get('redirect'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string | null; password?: string | null }>({});
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      navigate(redirectTarget, { replace: true });
+    }
+  }, [isLoading, isAuthenticated, navigate, redirectTarget]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +65,7 @@ export const LoginPage: React.FC = () => {
 
     await refreshSession();
     showToast({ title: 'Welcome back', message: 'You have signed in successfully.', variant: 'success' });
-    navigate(ROUTES.MY_ACCOUNT);
+    navigate(redirectTarget, { replace: true });
   };
 
   return (

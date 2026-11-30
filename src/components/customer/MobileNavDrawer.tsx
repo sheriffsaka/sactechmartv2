@@ -4,6 +4,7 @@ import { Heart, Package, Search, ShieldCheck, ShoppingBag, User, X } from 'lucid
 import { Logo } from '@/src/components/common/Logo';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useCart } from '@/src/hooks/useCart';
+import { useWishlist } from '@/src/hooks/useWishlist';
 import { ROUTES } from '@/src/lib/config';
 import { cn } from '@/src/utils/cn';
 
@@ -28,6 +29,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
 }) => {
   const { isAuthenticated } = useAuth();
   const { itemCount } = useCart();
+  const { wishlistCount } = useWishlist();
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -110,10 +112,15 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             <Link
               to={ROUTES.WISHLIST}
               onClick={onClose}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              <Heart className="w-4 h-4 text-slate-400" />
-              <span>Wishlist</span>
+              <span className="flex items-center gap-3">
+                <Heart className="w-4 h-4 text-slate-400" />
+                <span>Wishlist</span>
+              </span>
+              <span className="font-mono-tabular text-xs font-semibold text-slate-500">
+                {wishlistCount}
+              </span>
             </Link>
             <Link
               to={ROUTES.MY_ORDERS}
