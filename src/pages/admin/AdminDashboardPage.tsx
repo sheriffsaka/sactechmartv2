@@ -1,12 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, RefreshCw } from 'lucide-react';
+import {
+  ArrowRight,
+  Boxes,
+  FolderTree,
+  Package,
+  RefreshCw,
+  ShoppingCart,
+  Users,
+} from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { Skeleton } from '@/src/components/common/Skeleton';
+import { ProductImageFrame } from '@/src/components/customer/ProductImageFrame';
 import { ROUTES } from '@/src/lib/config';
 import { adminService } from '@/src/services/admin.service';
-import type { AdminDashboardOverview } from '@/src/types/database.types';
+import type {
+  AdminDashboardOverview,
+  AdminProductRecord,
+  CategoryWithCount,
+} from '@/src/types/database.types';
 import { cn } from '@/src/utils/cn';
 import { formatNaira } from '@/src/utils/currency';
 
@@ -33,18 +46,32 @@ function getStatusColorClass(status: string): string {
 export const AdminDashboardPage: React.FC = () => {
   const [days, setDays] = useState<number>(14);
   const [overview, setOverview] = useState<AdminDashboardOverview | null>(null);
+  const [products, setProducts] = useState<AdminProductRecord[]>([]);
+  const [categories, setCategories] = useState<CategoryWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadOverview = useCallback(async (selectedDays: number) => {
     setLoading(true);
     setError(null);
-    const res = await adminService.getDashboardOverview(selectedDays);
-    if (res.error || !res.data) {
-      setError(res.error ?? 'Unable to load dashboard analytics.');
+    const [overviewRes, productsRes, categoriesRes] = await Promise.all([
+      adminService.getDashboardOverview(selectedDays),
+      adminService.getAllProducts(),
+      adminService.getAllCategories(),
+    ]);
+
+    if (overviewRes.error || !overviewRes.data) {
+      setError(overviewRes.error ?? 'Unable to load dashboard analytics.');
       setOverview(null);
     } else {
-      setOverview(res.data);
+      setOverview(overviewRes.data);
+    }
+
+    if (!productsRes.error && productsRes.data) {
+      setProducts(productsRes.data);
+    }
+    if (!categoriesRes.error && categoriesRes.data) {
+      setCategories(categoriesRes.data);
     }
     setLoading(false);
   }, []);
@@ -96,6 +123,13 @@ export const AdminDashboardPage: React.FC = () => {
   const orderDistribution = overview?.order_distribution ?? [];
   const totalOrdersCount = summary?.total_orders ?? 0;
 
+  const productCount = summary?.total_products ?? products.length;
+  const activeProductCount =
+    summary?.active_products ?? products.filter((p) => p.is_active).length;
+  const categoryCount = categories.length;
+  const attentionStockCount =
+    (summary?.low_stock_products ?? 0) + (summary?.out_of_stock_products ?? 0);
+
   return (
     <div className="space-y-8">
       {/* Top Bar */}
@@ -146,6 +180,85 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Quick Store Operations Directory */}
+      <section aria-label="Store management sections" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <Link
+          to={ROUTES.ADMIN_PRODUCTS}
+          className="group rounded-xl border border-slate-200 bg-white p-4 hover:border-teal-600/60 transition-colors flex items-start justify-between gap-3"
+        >
+          <div className="space-y-1 min-w-0">
+            <p className="text-xs font-medium text-slate-500">Products</p>
+            <p className="font-mono-tabular text-lg font-bold text-slate-900">{productCount}</p>
+            <p className="text-xs text-teal-700 font-medium group-hover:underline">
+              {activeProductCount} active · Manage →
+            </p>
+          </div>
+          <Package className="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+        </Link>
+
+        <Link
+          to={ROUTES.ADMIN_CATEGORIES}
+          className="group rounded-xl border border-slate-200 bg-white p-4 hover:border-teal-600/60 transition-colors flex items-start justify-between gap-3"
+        >
+          <div className="space-y-1 min-w-0">
+            <p className="text-xs font-medium text-slate-500">Categories</p>
+            <p className="font-mono-tabular text-lg font-bold text-slate-900">{categoryCount}</p>
+            <p className="text-xs text-teal-700 font-medium group-hover:underline">
+              Organize taxonomy →
+            </p>
+          </div>
+          <FolderTree className="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+        </Link>
+
+        <Link
+          to={ROUTES.ADMIN_INVENTORY}
+          className="group rounded-xl border border-slate-200 bg-white p-4 hover:border-teal-600/60 transition-colors flex items-start justify-between gap-3"
+        >
+          <div className="space-y-1 min-w-0">
+            <p className="text-xs font-medium text-slate-500">Inventory</p>
+            <p className="font-mono-tabular text-lg font-bold text-slate-900">
+              {attentionStockCount}
+            </p>
+            <p className="text-xs text-teal-700 font-medium group-hover:underline">
+              Low/out alerts · Adjust →
+            </p>
+          </div>
+          <Boxes className="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+        </Link>
+
+        <Link
+          to={ROUTES.ADMIN_ORDERS}
+          className="group rounded-xl border border-slate-200 bg-white p-4 hover:border-teal-600/60 transition-colors flex items-start justify-between gap-3"
+        >
+          <div className="space-y-1 min-w-0">
+            <p className="text-xs font-medium text-slate-500">Orders</p>
+            <p className="font-mono-tabular text-lg font-bold text-slate-900">
+              {summary?.total_orders ?? 0}
+            </p>
+            <p className="text-xs text-teal-700 font-medium group-hover:underline">
+              {summary?.pending_orders ?? 0} pending · Inspect →
+            </p>
+          </div>
+          <ShoppingCart className="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+        </Link>
+
+        <Link
+          to={ROUTES.ADMIN_CUSTOMERS}
+          className="group rounded-xl border border-slate-200 bg-white p-4 hover:border-teal-600/60 transition-colors flex items-start justify-between gap-3"
+        >
+          <div className="space-y-1 min-w-0">
+            <p className="text-xs font-medium text-slate-500">Customers</p>
+            <p className="font-mono-tabular text-lg font-bold text-slate-900">
+              {summary?.total_customers ?? 0}
+            </p>
+            <p className="text-xs text-teal-700 font-medium group-hover:underline">
+              View accounts →
+            </p>
+          </div>
+          <Users className="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+        </Link>
+      </section>
+
       {/* Primary KPI Grid */}
       <section aria-label="Store metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-1.5">
@@ -179,59 +292,118 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-1.5">
-          <p className="text-xs font-medium text-slate-500">Registered Customers</p>
-          <p className="font-mono-tabular text-2xl font-bold text-slate-900">
-            {summary?.total_customers ?? 0}
-          </p>
-          <p className="text-xs text-slate-500">
-            <Link to={ROUTES.ADMIN_CUSTOMERS} className="text-teal-700 hover:underline font-medium">
-              View customer directory →
-            </Link>
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-1.5">
-          <p className="text-xs font-medium text-slate-500">Total Products</p>
-          <p className="font-mono-tabular text-2xl font-bold text-slate-900">
-            {summary?.total_products ?? 0}
+          <p className="text-xs font-medium text-slate-500">Low & Out-of-Stock SKUs</p>
+          <p className="font-mono-tabular text-2xl font-bold text-amber-700">
+            {attentionStockCount}
           </p>
           <p className="text-xs text-slate-500 font-mono-tabular">
-            {summary?.active_products ?? 0} Active in storefront
+            {summary?.low_stock_products ?? 0} Low · {summary?.out_of_stock_products ?? 0} Out of stock
           </p>
         </div>
+      </section>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-1.5">
-          <p className="text-xs font-medium text-slate-500">Low-Stock Products</p>
-          <p className="font-mono-tabular text-2xl font-bold text-amber-700">
-            {summary?.low_stock_products ?? 0}
-          </p>
-          <p className="text-xs text-slate-500">At or below reorder threshold</p>
+      {/* Storefront Catalogue Snapshot (Always populated from live products) */}
+      <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div>
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              Live Storefront Catalogue ({productCount} Products · {categoryCount} Categories)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Quick snapshot of current products ready to edit, price, or adjust in stock.
+            </p>
+          </div>
+          <Link to={ROUTES.ADMIN_PRODUCTS} className="text-xs font-medium text-teal-700 hover:underline">
+            Manage All Products →
+          </Link>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-1.5">
-          <p className="text-xs font-medium text-slate-500">Out-of-Stock Products</p>
-          <p className="font-mono-tabular text-2xl font-bold text-red-700">
-            {summary?.out_of_stock_products ?? 0}
-          </p>
-          <p className="text-xs text-slate-500">
-            <Link to={ROUTES.ADMIN_INVENTORY} className="text-teal-700 hover:underline font-medium">
-              Adjust stock →
+        {products.length === 0 ? (
+          <div className="px-6 py-10 text-center space-y-3">
+            <p className="text-sm text-slate-600">
+              No products are in the database yet. Add your first product or run the sample catalogue seed.
+            </p>
+            <Link to={ROUTES.ADMIN_PRODUCTS}>
+              <Button variant="primary" size="sm">
+                Add Product
+              </Button>
             </Link>
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-1.5">
-          <p className="text-xs font-medium text-slate-500">Catalogue Status</p>
-          <p className="font-mono-tabular text-2xl font-bold text-slate-900">
-            {(summary?.total_products ?? 0) - (summary?.active_products ?? 0)}
-          </p>
-          <p className="text-xs text-slate-500">Inactive / archived SKUs</p>
-        </div>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-medium text-slate-500">
+                <tr>
+                  <th className="px-6 py-3">Product</th>
+                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3 text-right">Price</th>
+                  <th className="px-4 py-3 text-right">Stock</th>
+                  <th className="px-6 py-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {products.slice(0, 6).map((prod) => {
+                  const effectivePrice =
+                    prod.discount_price !== null && prod.discount_price < prod.price
+                      ? prod.discount_price
+                      : prod.price;
+                  const isLow = prod.stock_quantity <= prod.low_stock_threshold;
+                  return (
+                    <tr key={prod.id} className="hover:bg-slate-50/60">
+                      <td className="px-6 py-3">
+                        <div className="flex items-center gap-3">
+                          <ProductImageFrame
+                            src={prod.primary_image_url}
+                            alt={prod.name}
+                            aspectClassName="w-10 h-10 rounded-md shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-medium text-slate-900 truncate max-w-[260px]">
+                              {prod.name}
+                            </p>
+                            <p className="font-mono-tabular text-xs text-slate-500">{prod.sku}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {prod.category?.name ?? 'Uncategorized'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono-tabular font-semibold text-slate-900 whitespace-nowrap">
+                        {formatNaira(effectivePrice)}
+                      </td>
+                      <td
+                        className={cn(
+                          'px-4 py-3 text-right font-mono-tabular font-semibold whitespace-nowrap',
+                          prod.stock_quantity <= 0
+                            ? 'text-red-700'
+                            : isLow
+                              ? 'text-amber-700'
+                              : 'text-slate-900'
+                        )}
+                      >
+                        {prod.stock_quantity}
+                      </td>
+                      <td className="px-6 py-3 text-right text-xs whitespace-nowrap">
+                        <span
+                          className={cn(
+                            'font-semibold',
+                            prod.is_active ? 'text-emerald-700' : 'text-slate-500'
+                          )}
+                        >
+                          {prod.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Charts Row: Sales Over Time + Order Status Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Sales Over Time */}
         <section className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between space-y-5">
           <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
@@ -287,7 +459,6 @@ export const AdminDashboardPage: React.FC = () => {
           )}
         </section>
 
-        {/* Order Distribution */}
         <section className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-6 space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
