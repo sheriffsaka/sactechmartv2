@@ -66,15 +66,17 @@ export const OrderDetailsPage: React.FC = () => {
   const [initializingPayment, setInitializingPayment] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
 
+  const userId = user?.id ?? null;
+
   const loadOrder = useCallback(async () => {
-    if (!user || !orderNumber) {
+    if (!userId || !orderNumber) {
       setLoading(false);
       return;
     }
 
     setLoading(true);
     setError(null);
-    const res = await accountService.getCustomerOrderDetail(user.id, orderNumber);
+    const res = await accountService.getCustomerOrderDetail(userId, orderNumber);
     if (res.error) {
       setError(res.error);
       setDetail(null);
@@ -82,7 +84,7 @@ export const OrderDetailsPage: React.FC = () => {
       setDetail(res.data);
     }
     setLoading(false);
-  }, [user, orderNumber]);
+  }, [userId, orderNumber]);
 
   useEffect(() => {
     if (!authLoading) {

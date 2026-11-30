@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Mail } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
@@ -21,10 +21,11 @@ function getSafeRedirectTarget(raw: string | null): string {
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { isAuthenticated, isLoading, isConfigured, refreshSession } = useAuth();
+  const { isAuthenticated, isLoading, isConfigured } = useAuth();
   const { showToast } = useToast();
 
   const redirectTarget = getSafeRedirectTarget(searchParams.get('redirect'));
+  const submittingRef = useRef(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +34,7 @@ export const LoginPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
+    if (!isLoading && isAuthenticated && !submittingRef.current) {
       navigate(redirectTarget, { replace: true });
     }
   }, [isLoading, isAuthenticated, navigate, redirectTarget]);
@@ -53,17 +54,18 @@ export const LoginPage: React.FC = () => {
     }
 
     setErrors({});
+    submittingRef.current = true;
     setSubmitting(true);
     const result = await authService.signIn({ email, password });
     setSubmitting(false);
 
     if (result.error) {
+      submittingRef.current = false;
       setFormError(result.error);
       showToast({ title: 'Sign in unavailable', message: result.error, variant: 'error' });
       return;
     }
 
-    await refreshSession();
     showToast({ title: 'Welcome back', message: 'You have signed in successfully.', variant: 'success' });
     navigate(redirectTarget, { replace: true });
   };

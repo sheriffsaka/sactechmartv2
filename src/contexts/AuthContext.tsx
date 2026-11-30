@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured } from '@/src/lib/supabase';
 import { authService } from '@/src/services/auth.service';
@@ -23,6 +23,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<UserRoleType | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(isSupabaseConfigured);
+  const activeUserIdRef = useRef<string | null>(null);
 
   const loadRoleForUser = useCallback(async (userId: string | undefined) => {
     if (!userId) {
@@ -30,11 +31,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     const result = await authService.getUserRole(userId);
-    setRole(result.data ?? 'customer');
+    if (activeUserIdRef.current === userId) {
+      setRole(result.data ?? 'customer');
+    }
   }, []);
+
+  const applySession = useCallback(
+    async (nextSession: Session | null) => {
+      const nextUser = nextSession?.user ?? null;
+      const nextUserId = nextUser?.id ?? null;
+      activeUserIdRef.current = nextUserId;
+
+      setSession(nextSession);
+      setUser(nextUser);
+
+      if (!nextUserId) {
+        setRole(null);
+      } else {
+        await loadRoleForUser(nextUserId);
+      }
+      setIsLoading(false);
+    },
+    [loadRoleForUser]
+  );
 
   const refreshSession = useCallback(async () => {
     if (!isSupabaseConfigured) {
+      activeUserIdRef.current = null;
       setSession(null);
       setUser(null);
       setRole(null);
@@ -42,34 +65,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    setIsLoading(true);
     const result = await authService.getSession();
-    const activeSession = result.data;
-    setSession(activeSession);
-    setUser(activeSession?.user ?? null);
-    await loadRoleForUser(activeSession?.user?.id);
-    setIsLoading(false);
-  }, [loadRoleForUser]);
+    // Never wipe an active session if a background getSession check encounters a transient error
+    if (result.error) {
+      setIsLoading(false);
+      return;
+    }
+
+    await applySession(result.data);
+  }, [applySession]);
 
   useEffect(() => {
-    void refreshSession();
+    let mounted = true;
 
-    const { data } = authService.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-      void loadRoleForUser(nextSession?.user?.id);
+    const { data } = authService.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return;
+      if (event === 'SIGNED_OUT') {
+        activeUserIdRef.current = null;
+        setSession(null);
+        setUser(null);
+        setRole(null);
+        setIsLoading(false);
+        return;
+      }
+
+      void applySession(nextSession);
     });
 
+    void refreshSession();
+
     return () => {
+      mounted = false;
       data.subscription.unsubscribe();
     };
-  }, [refreshSession, loadRoleForUser]);
+  }, [applySession, refreshSession]);
 
   const signOut = useCallback(async () => {
     await authService.signOut();
+    activeUserIdRef.current = null;
     setSession(null);
     setUser(null);
     setRole(null);
+    setIsLoading(false);
   }, []);
 
   const value = useMemo<AuthContextValue>(

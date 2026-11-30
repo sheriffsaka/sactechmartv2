@@ -52,8 +52,10 @@ export const MyOrdersPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<OrderFilterTab>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
+  const userId = user?.id ?? null;
+
   const loadOrders = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setOrders([]);
       setLoading(false);
       return;
@@ -61,7 +63,7 @@ export const MyOrdersPage: React.FC = () => {
 
     setLoading(true);
     setError(null);
-    const res = await accountService.getCustomerOrders(user.id);
+    const res = await accountService.getCustomerOrders(userId);
     if (res.error) {
       setError(res.error);
       setOrders([]);
@@ -69,7 +71,7 @@ export const MyOrdersPage: React.FC = () => {
       setOrders(res.data ?? []);
     }
     setLoading(false);
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     if (!authLoading) {

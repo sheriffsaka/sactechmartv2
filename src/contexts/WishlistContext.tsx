@@ -22,20 +22,22 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [wishlistedIds, setWishlistedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
 
+  const userId = user?.id ?? null;
+
   const refreshWishlist = useCallback(async () => {
-    if (!isConfigured || !isAuthenticated || !user) {
+    if (!isConfigured || !isAuthenticated || !userId) {
       setWishlistedIds(new Set());
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    const res = await accountService.getWishlistProductIds(user.id);
+    const res = await accountService.getWishlistProductIds(userId);
     if (!res.error && res.data) {
       setWishlistedIds(new Set(res.data));
     }
     setLoading(false);
-  }, [isConfigured, isAuthenticated, user]);
+  }, [isConfigured, isAuthenticated, userId]);
 
   useEffect(() => {
     void refreshWishlist();

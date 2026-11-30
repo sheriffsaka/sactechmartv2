@@ -105,38 +105,36 @@ export const MyAccountPage: React.FC = () => {
   const [deletingAddressId, setDeletingAddressId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const userId = user?.id ?? null;
+  const userMetaName =
+    typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : '';
+  const userMetaPhone =
+    typeof user?.user_metadata?.phone === 'string' ? user.user_metadata.phone : '';
+
   const loadAccountData = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setLoadingData(false);
       return;
     }
 
     setLoadingData(true);
     const [profileRes, statsRes, ordersRes, addressesRes] = await Promise.all([
-      accountService.getProfile(user.id),
-      accountService.getAccountOverviewStats(user.id),
-      accountService.getCustomerOrders(user.id),
-      accountService.getAddresses(user.id),
+      accountService.getProfile(userId),
+      accountService.getAccountOverviewStats(userId),
+      accountService.getCustomerOrders(userId),
+      accountService.getAddresses(userId),
     ]);
 
     const loadedProfile = profileRes.data;
     setProfile(loadedProfile);
-    setFullName(
-      loadedProfile?.full_name ||
-        (typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : '') ||
-        ''
-    );
-    setPhone(
-      loadedProfile?.phone ||
-        (typeof user.user_metadata?.phone === 'string' ? user.user_metadata.phone : '') ||
-        ''
-    );
+    setFullName(loadedProfile?.full_name || userMetaName || '');
+    setPhone(loadedProfile?.phone || userMetaPhone || '');
 
     if (statsRes.data) setStats(statsRes.data);
     setRecentOrders((ordersRes.data ?? []).slice(0, 3));
     setAddresses(addressesRes.data ?? []);
     setLoadingData(false);
-  }, [user]);
+  }, [userId, userMetaName, userMetaPhone]);
 
   useEffect(() => {
     if (!authLoading) {

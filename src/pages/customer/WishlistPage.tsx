@@ -27,8 +27,10 @@ export const WishlistPage: React.FC = () => {
   const [movingProductId, setMovingProductId] = useState<string | null>(null);
   const [removingProductId, setRemovingProductId] = useState<string | null>(null);
 
+  const userId = user?.id ?? null;
+
   const loadWishlist = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setItems([]);
       setLoading(false);
       return;
@@ -36,7 +38,7 @@ export const WishlistPage: React.FC = () => {
 
     setLoading(true);
     setError(null);
-    const res = await accountService.getWishlistItems(user.id);
+    const res = await accountService.getWishlistItems(userId);
     if (res.error) {
       setError(res.error);
       setItems([]);
@@ -44,7 +46,7 @@ export const WishlistPage: React.FC = () => {
       setItems(res.data ?? []);
     }
     setLoading(false);
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     if (!authLoading) {

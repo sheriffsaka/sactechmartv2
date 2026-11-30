@@ -3,27 +3,30 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 const PAYSTACK_API_BASE = 'https://api.paystack.co';
 const LOCAL_ORIGIN_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
 const CLOUD_RUN_PREVIEW_PATTERN = /^https:\/\/[a-z0-9-]+\.run\.app$/i;
+const VERCEL_APP_ORIGIN = 'https://sactechmartv2.vercel.app';
 
 function resolveAllowedOrigin(req: Request): string {
   const requestOrigin = req.headers.get('origin')?.trim() ?? '';
   const configuredAppUrl = Deno.env.get('APP_URL')?.trim() ?? '';
   const extraAllowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
     .split(',')
-    .map((item) => item.trim())
+    .map((item) => item.trim().replace(/\/$/, ''))
     .filter(Boolean);
 
   if (requestOrigin) {
+    const normalizedOrigin = requestOrigin.replace(/\/$/, '');
     if (
-      extraAllowed.includes(requestOrigin) ||
-      (configuredAppUrl && requestOrigin === configuredAppUrl.replace(/\/$/, '')) ||
-      LOCAL_ORIGIN_PATTERN.test(requestOrigin) ||
-      CLOUD_RUN_PREVIEW_PATTERN.test(requestOrigin)
+      normalizedOrigin === VERCEL_APP_ORIGIN ||
+      extraAllowed.includes(normalizedOrigin) ||
+      (configuredAppUrl && normalizedOrigin === configuredAppUrl.replace(/\/$/, '')) ||
+      LOCAL_ORIGIN_PATTERN.test(normalizedOrigin) ||
+      CLOUD_RUN_PREVIEW_PATTERN.test(normalizedOrigin)
     ) {
-      return requestOrigin;
+      return normalizedOrigin;
     }
   }
 
-  return configuredAppUrl ? configuredAppUrl.replace(/\/$/, '') : 'http://localhost:3000';
+  return configuredAppUrl ? configuredAppUrl.replace(/\/$/, '') : VERCEL_APP_ORIGIN;
 }
 
 function buildCorsHeaders(req: Request): Record<string, string> {
