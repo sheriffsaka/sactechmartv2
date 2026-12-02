@@ -8,11 +8,13 @@ import { Button } from '@/src/components/common/Button';
 import { Logo } from '@/src/components/common/Logo';
 import { Skeleton } from '@/src/components/common/Skeleton';
 import { useAuth } from '@/src/hooks/useAuth';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
 import { ROUTES } from '@/src/lib/config';
 
 export const AdminLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isAuthenticated, isAdmin, isLoading, user, signOut } = useAuth();
+  const { settings } = useStoreConfig();
   const navigate = useNavigate();
 
   if (isLoading) {
@@ -32,7 +34,7 @@ export const AdminLayout: React.FC = () => {
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center px-4 py-12">
         <div className="mx-auto w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between">
-            <Logo to={ROUTES.HOME} />
+            <Logo to={ROUTES.HOME} logoUrl={settings.store_branding.logo_url || null} />
             <Link
               to={ROUTES.HOME}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
@@ -74,7 +76,7 @@ export const AdminLayout: React.FC = () => {
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center px-4 py-12">
         <div className="mx-auto w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between">
-            <Logo to={ROUTES.HOME} />
+            <Logo to={ROUTES.HOME} logoUrl={settings.store_branding.logo_url || null} />
           </div>
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-700 border border-red-200">

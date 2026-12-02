@@ -4,6 +4,7 @@ import { Heart, Package, Search, ShieldCheck, ShoppingBag, User, X } from 'lucid
 import { Logo } from '@/src/components/common/Logo';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useCart } from '@/src/hooks/useCart';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
 import { useWishlist } from '@/src/hooks/useWishlist';
 import { ROUTES } from '@/src/lib/config';
 import { cn } from '@/src/utils/cn';
@@ -30,6 +31,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   const { isAuthenticated } = useAuth();
   const { itemCount } = useCart();
   const { wishlistCount } = useWishlist();
+  const { settings } = useStoreConfig();
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -52,7 +54,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
       <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <aside className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col bg-white shadow-2xl">
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
-          <Logo to={ROUTES.HOME} />
+          <Logo to={ROUTES.HOME} logoUrl={settings.store_branding.logo_url || null} />
           <button
             type="button"
             onClick={onClose}

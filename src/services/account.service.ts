@@ -335,6 +335,24 @@ export const accountService = {
       if (paymentsRes.error) throw paymentsRes.error;
       if (historyRes.error) throw historyRes.error;
 
+      const rawItems = (itemsRes.data ?? []) as OrderItem[];
+      const productIds = Array.from(
+        new Set(rawItems.map((item) => item.product_id).filter((id): id is string => Boolean(id)))
+      );
+      const slugMap = new Map<string, string>();
+
+      if (productIds.length > 0) {
+        const { data: productsData } = await supabase
+          .from('products')
+          .select('id, slug')
+          .in('id', productIds)
+          .eq('is_active', true);
+
+        for (const prod of (productsData ?? []) as Array<{ id: string; slug: string }>) {
+          slugMap.set(prod.id, prod.slug);
+        }
+      }
+
       const confPayload = confirmationRes.data as {
         reservation_expires_at?: string | null;
       } | null;
@@ -348,8 +366,9 @@ export const accountService = {
           tax_amount: Number(order.tax_amount) || 0,
           total_amount: Number(order.total_amount) || 0,
         },
-        items: ((itemsRes.data ?? []) as OrderItem[]).map((item) => ({
+        items: rawItems.map((item) => ({
           ...item,
+          product_slug: item.product_id ? slugMap.get(item.product_id) ?? null : null,
           unit_price: Number(item.unit_price) || 0,
           quantity: Number(item.quantity) || 0,
           subtotal: Number(item.subtotal) || 0,

@@ -11,10 +11,13 @@ import type {
   AdminOrderStatusHistoryEntry,
   AdminOrderSummary,
   AdminProductRecord,
+  AdminReviewRecord,
   AdminSaveCategoryInput,
+  AdminSaveCouponInput,
   AdminSaveProductInput,
   Category,
   CategoryWithCount,
+  Coupon,
   InventoryLog,
   Order,
   OrderItem,
@@ -24,8 +27,12 @@ import type {
   Product,
   ProductImage,
   Profile,
+  Review,
+  StoreSetting,
+  StoreSettingsBundle,
 } from '@/src/types/database.types';
 import { executeRequest } from './api.service';
+import { DEFAULT_STORE_SETTINGS, parseStoreSettingsBundle } from './database.service';
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -57,7 +64,7 @@ function sanitizeSearchTerm(raw: string): string {
 
 export const adminService = {
   async uploadImage(
-    bucket: 'product-images' | 'category-images',
+    bucket: 'product-images' | 'category-images' | 'store-assets',
     file: File,
     folder = 'uploads'
   ): Promise<ApiResult<string>> {
@@ -688,6 +695,150 @@ export const adminService = {
       if (error) throw error;
       return data as Profile;
     }, 'Unable to update customer account status.');
+  },
+
+  async getReviews(
+    status: 'all' | 'pending' | 'approved' = 'all',
+    search?: string
+  ): Promise<ApiResult<AdminReviewRecord[]>> {
+    if (!isSupabaseConfigured) {
+      return { data: [], error: null, statusCode: 200 };
+    }
+
+    return executeRequest(async () => {
+      const { data, error } = await supabase.rpc('admin_get_reviews', {
+        p_status: status,
+        p_search: search?.trim() || null,
+      });
+      if (error) throw error;
+      return (data ?? []) as AdminReviewRecord[];
+    }, 'Unable to load product reviews.');
+  },
+
+  async moderateReview(reviewId: string, isApproved: boolean): Promise<ApiResult<Review>> {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: 'Supabase is not configured.', statusCode: 503 };
+    }
+
+    return executeRequest(async () => {
+      const { data, error } = await supabase.rpc('admin_moderate_review', {
+        p_review_id: reviewId,
+        p_is_approved: isApproved,
+      });
+      if (error) throw error;
+      return data as Review;
+    }, 'Unable to update review moderation status.');
+  },
+
+  async deleteReview(reviewId: string): Promise<ApiResult<boolean>> {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: 'Supabase is not configured.', statusCode: 503 };
+    }
+
+    return executeRequest(async () => {
+      const { error } = await supabase.rpc('admin_delete_review', {
+        p_review_id: reviewId,
+      });
+      if (error) throw error;
+      return true;
+    }, 'Unable to delete review.');
+  },
+
+  async getCoupons(): Promise<ApiResult<Coupon[]>> {
+    if (!isSupabaseConfigured) {
+      return { data: [], error: null, statusCode: 200 };
+    }
+
+    return executeRequest(async () => {
+      const { data, error } = await supabase
+        .from('coupons')
+        .select('*')
+        .order('is_active', { ascending: false })
+        .order('code', { ascending: true });
+
+      if (error) throw error;
+      return ((data ?? []) as Coupon[]).map((coupon) => ({
+        ...coupon,
+        discount_value: Number(coupon.discount_value) || 0,
+        minimum_order_amount: Number(coupon.minimum_order_amount) || 0,
+        usage_limit: coupon.usage_limit !== null ? Number(coupon.usage_limit) : null,
+        used_count: Number(coupon.used_count) || 0,
+      }));
+    }, 'Unable to load promotional coupons.');
+  },
+
+  async saveCoupon(input: AdminSaveCouponInput): Promise<ApiResult<Coupon>> {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: 'Supabase is not configured.', statusCode: 503 };
+    }
+
+    return executeRequest(async () => {
+      const { data, error } = await supabase.rpc('admin_save_coupon', {
+        p_coupon_id: input.id ?? null,
+        p_code: input.code.trim().toUpperCase(),
+        p_discount_type: input.discount_type,
+        p_discount_value: Number(input.discount_value),
+        p_minimum_order_amount: Number(input.minimum_order_amount) || 0,
+        p_usage_limit: input.usage_limit !== null && input.usage_limit > 0 ? Math.floor(input.usage_limit) : null,
+        p_start_date: input.start_date || null,
+        p_expiry_date: input.expiry_date || null,
+        p_is_active: Boolean(input.is_active),
+      });
+
+      if (error) throw error;
+      const saved = data as Coupon;
+      return {
+        ...saved,
+        discount_value: Number(saved.discount_value) || 0,
+        minimum_order_amount: Number(saved.minimum_order_amount) || 0,
+        usage_limit: saved.usage_limit !== null ? Number(saved.usage_limit) : null,
+        used_count: Number(saved.used_count) || 0,
+      };
+    }, 'Unable to save promotional coupon.');
+  },
+
+  async deleteCoupon(couponId: string): Promise<ApiResult<boolean>> {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: 'Supabase is not configured.', statusCode: 503 };
+    }
+
+    return executeRequest(async () => {
+      const { error } = await supabase.rpc('admin_delete_coupon', {
+        p_coupon_id: couponId,
+      });
+      if (error) throw error;
+      return true;
+    }, 'Unable to delete coupon.');
+  },
+
+  async getSettingsBundle(): Promise<ApiResult<StoreSettingsBundle>> {
+    if (!isSupabaseConfigured) {
+      return { data: DEFAULT_STORE_SETTINGS, error: null, statusCode: 200 };
+    }
+
+    return executeRequest(async () => {
+      const { data, error } = await supabase.from('store_settings').select('*');
+      if (error) throw error;
+      return parseStoreSettingsBundle((data ?? []) as StoreSetting[]);
+    }, 'Unable to load store settings.');
+  },
+
+  async upsertStoreSetting<K extends keyof StoreSettingsBundle>(
+    settingKey: K,
+    settingValue: StoreSettingsBundle[K]
+  ): Promise<ApiResult<StoreSetting>> {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: 'Supabase is not configured.', statusCode: 503 };
+    }
+
+    return executeRequest(async () => {
+      const { data, error } = await supabase.rpc('admin_upsert_store_setting', {
+        p_setting_key: settingKey,
+        p_setting_value: settingValue,
+      });
+      if (error) throw error;
+      return data as StoreSetting;
+    }, 'Unable to save store configuration.');
   },
 
   storageBuckets: APP_CONFIG.storageBuckets,

@@ -5,6 +5,7 @@ import { Button } from '@/src/components/common/Button';
 import { Input } from '@/src/components/common/Input';
 import { Logo } from '@/src/components/common/Logo';
 import { useAuth } from '@/src/hooks/useAuth';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
 import { useToast } from '@/src/hooks/useToast';
 import { ROUTES } from '@/src/lib/config';
 import { authService } from '@/src/services/auth.service';
@@ -13,6 +14,7 @@ import { isValidEmail, validateRequired } from '@/src/utils/validation';
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, isAdmin, isLoading, isConfigured } = useAuth();
+  const { settings } = useStoreConfig();
   const { showToast } = useToast();
 
   const [email, setEmail] = useState('');
@@ -77,7 +79,7 @@ export const AdminLoginPage: React.FC = () => {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center px-4 py-12">
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
-          <Logo to={ROUTES.HOME} />
+          <Logo to={ROUTES.HOME} logoUrl={settings.store_branding.logo_url || null} />
           <Link
             to={ROUTES.HOME}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"

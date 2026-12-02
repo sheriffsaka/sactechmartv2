@@ -128,6 +128,7 @@ export interface OrderItem {
   id: string;
   order_id: string;
   product_id: string | null;
+  product_slug?: string | null;
   product_name: string;
   product_sku: string;
   product_image: string | null;
@@ -594,4 +595,79 @@ export interface AdminCustomerDetailData {
   profile: Profile;
   addresses: Address[];
   orders: AdminOrderSummary[];
+}
+
+export interface PromoAnnouncementConfig {
+  enabled: boolean;
+  text: string;
+  coupon_code: string;
+  cta_label: string;
+  cta_to: string;
+}
+
+export interface StoreBrandingConfig {
+  store_name: string;
+  tagline: string;
+  support_email: string;
+  support_phone: string;
+  logo_url: string;
+}
+
+export interface DeliveryConfig {
+  default_fee: number;
+  free_delivery_threshold: number;
+  state_fees: Record<string, number>;
+}
+
+export interface TaxConfig {
+  enabled: boolean;
+  rate: number;
+  label: string;
+}
+
+export interface ReservationConfig {
+  expiry_minutes: number;
+}
+
+export interface ReviewPolicyConfig {
+  auto_approve: boolean;
+}
+
+export interface StoreSettingsBundle {
+  payment_methods: CheckoutPaymentMethodsConfig;
+  delivery_config: DeliveryConfig;
+  tax_config: TaxConfig;
+  reservation_config: ReservationConfig;
+  hero_banner: HeroBannerConfig;
+  promo_announcement: PromoAnnouncementConfig;
+  review_policy: ReviewPolicyConfig;
+  store_branding: StoreBrandingConfig;
+}
+
+export interface ReviewEligibilityResult {
+  authenticated: boolean;
+  has_purchased: boolean;
+  can_review: boolean;
+  existing_review: Review | null;
+}
+
+export interface AdminReviewRecord extends Review {
+  product_name: string;
+  product_slug: string;
+  product_sku: string;
+  reviewer_name: string;
+  reviewer_email: string;
+  verified_purchase: boolean;
+}
+
+export interface AdminSaveCouponInput {
+  id?: string | null;
+  code: string;
+  discount_type: DiscountType;
+  discount_value: number;
+  minimum_order_amount: number;
+  usage_limit: number | null;
+  start_date: string | null;
+  expiry_date: string | null;
+  is_active: boolean;
 }

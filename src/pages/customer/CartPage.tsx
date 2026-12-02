@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2 } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
 import { EmptyState } from '@/src/components/common/EmptyState';
+import { Input } from '@/src/components/common/Input';
 import { Modal } from '@/src/components/common/Modal';
 import { Skeleton } from '@/src/components/common/Skeleton';
 import { ProductImageFrame } from '@/src/components/customer/ProductImageFrame';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useCart } from '@/src/hooks/useCart';
 import { ROUTES } from '@/src/lib/config';
-import type { CartItemDetail } from '@/src/types/database.types';
+import { checkoutService } from '@/src/services/checkout.service';
+import type { CartItemDetail, CheckoutQuote } from '@/src/types/database.types';
 import { cn } from '@/src/utils/cn';
 import { formatNaira } from '@/src/utils/currency';
+import { getExistingGuestToken, hashGuestToken } from '@/src/utils/guestToken';
 
 function renderAvailabilityLabel(item: CartItemDetail): { text: string; className: string } {
   switch (item.availability_status) {
@@ -56,12 +59,45 @@ export const CartPage: React.FC = () => {
   } = useCart();
 
   const [clearModalOpen, setClearModalOpen] = useState(false);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [promoQuote, setPromoQuote] = useState<CheckoutQuote | null>(null);
+  const [checkingPromo, setCheckingPromo] = useState(false);
 
   const handleConfirmClear = async () => {
     const ok = await clearCart();
     if (ok) {
       setClearModalOpen(false);
     }
+  };
+
+  const handleCheckPromo = async () => {
+    const cleaned = promoInput.trim().toUpperCase();
+    if (!cleaned || !isConfigured) {
+      setAppliedCoupon(null);
+      setPromoQuote(null);
+      return;
+    }
+
+    setCheckingPromo(true);
+    let guestHash: string | null = null;
+    if (!isAuthenticated) {
+      const raw = getExistingGuestToken();
+      guestHash = raw ? await hashGuestToken(raw) : null;
+    }
+    const res = await checkoutService.getCheckoutQuote('', cleaned, guestHash);
+    setCheckingPromo(false);
+
+    if (res.data) {
+      setPromoQuote(res.data);
+      setAppliedCoupon(res.data.coupon_valid ? res.data.coupon_code : null);
+    }
+  };
+
+  const handleClearPromo = () => {
+    setPromoInput('');
+    setAppliedCoupon(null);
+    setPromoQuote(null);
   };
 
   return (
@@ -313,6 +349,53 @@ export const CartPage: React.FC = () => {
           <aside className="lg:col-span-4 lg:sticky lg:top-24 rounded-xl border border-slate-200 bg-slate-50 p-6 space-y-5">
             <h2 className="font-display text-lg font-bold text-slate-900">Cart Summary</h2>
 
+            {/* Server-Validated Promo Code Preview */}
+            <div className="space-y-2 border-t border-slate-200 pt-4">
+              <label htmlFor="cart-promo-code" className="block text-xs font-medium text-slate-700">
+                Promo / Coupon Code
+              </label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="cart-promo-code"
+                  placeholder="Enter code"
+                  value={promoInput}
+                  onChange={(e) => setPromoInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleCheckPromo();
+                    }
+                  }}
+                  leftIcon={<Tag className="w-4 h-4" />}
+                />
+                {appliedCoupon ? (
+                  <Button type="button" variant="outline" size="md" onClick={handleClearPromo}>
+                    Remove
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    isLoading={checkingPromo}
+                    onClick={() => void handleCheckPromo()}
+                  >
+                    Apply
+                  </Button>
+                )}
+              </div>
+              {promoQuote?.coupon_message && (
+                <p
+                  className={cn(
+                    'text-xs',
+                    promoQuote.coupon_valid ? 'text-emerald-700' : 'text-red-600'
+                  )}
+                >
+                  {promoQuote.coupon_message}
+                </p>
+              )}
+            </div>
+
             <div className="space-y-3 border-t border-slate-200 pt-4 text-sm">
               <div className="flex items-center justify-between text-slate-600">
                 <span>Total Items</span>
@@ -322,14 +405,34 @@ export const CartPage: React.FC = () => {
               </div>
               <div className="flex items-center justify-between text-slate-600">
                 <span>Subtotal</span>
-                <span className="font-mono-tabular text-lg font-bold text-slate-900">
+                <span className="font-mono-tabular font-semibold text-slate-900">
                   {formatNaira(subtotal)}
+                </span>
+              </div>
+              {promoQuote?.coupon_valid && promoQuote.discount_amount > 0 && (
+                <div className="flex items-center justify-between text-emerald-700">
+                  <span>Promo Discount ({promoQuote.coupon_code})</span>
+                  <span className="font-mono-tabular font-semibold">
+                    -{formatNaira(promoQuote.discount_amount)}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between border-t border-slate-200 pt-3">
+                <span className="font-display font-semibold text-slate-900">Estimated Total</span>
+                <span className="font-mono-tabular text-lg font-bold text-slate-900">
+                  {formatNaira(
+                    Math.max(
+                      0,
+                      subtotal -
+                        (promoQuote?.coupon_valid ? promoQuote.discount_amount : 0)
+                    )
+                  )}
                 </span>
               </div>
             </div>
 
             <p className="text-xs text-slate-500 leading-relaxed border-t border-slate-200 pt-4">
-              Delivery fees, coupon discounts, and final stock/price checks are verified securely on the server at checkout.
+              Delivery fees by Nigerian state and final stock/price checks are verified on the server at checkout.
             </p>
 
             <div className="space-y-2.5 pt-1">
@@ -338,7 +441,13 @@ export const CartPage: React.FC = () => {
                 size="lg"
                 fullWidth
                 disabled={hasStockIssues || isMutating}
-                onClick={() => navigate(ROUTES.CHECKOUT)}
+                onClick={() =>
+                  navigate(
+                    appliedCoupon
+                      ? `${ROUTES.CHECKOUT}?coupon=${encodeURIComponent(appliedCoupon)}`
+                      : ROUTES.CHECKOUT
+                  )
+                }
                 rightIcon={<ArrowRight className="w-4 h-4" />}
               >
                 Proceed to Checkout

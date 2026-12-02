@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Logo } from '@/src/components/common/Logo';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
 import { ROUTES } from '@/src/lib/config';
 import { cn } from '@/src/utils/cn';
 
@@ -27,10 +28,12 @@ export const ADMIN_NAV_ITEMS = [
 ];
 
 export const AdminSidebar: React.FC = () => {
+  const { settings } = useStoreConfig();
+
   return (
     <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-slate-900 text-slate-100">
-      <div className="flex h-16 items-center border-b border-slate-800 px-6">
-        <Logo to={ROUTES.ADMIN_DASHBOARD} variant="light" />
+      <div className="flex h-16 items-center border-b border-slate-200 bg-white px-5">
+        <Logo to={ROUTES.ADMIN_DASHBOARD} logoUrl={settings.store_branding.logo_url || null} />
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-5">

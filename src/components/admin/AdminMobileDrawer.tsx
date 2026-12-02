@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ExternalLink, X } from 'lucide-react';
 import { Logo } from '@/src/components/common/Logo';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
 import { ROUTES } from '@/src/lib/config';
 import { cn } from '@/src/utils/cn';
 import { ADMIN_NAV_ITEMS } from './AdminSidebar';
@@ -12,6 +13,8 @@ interface AdminMobileDrawerProps {
 }
 
 export const AdminMobileDrawer: React.FC<AdminMobileDrawerProps> = ({ isOpen, onClose }) => {
+  const { settings } = useStoreConfig();
+
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleEsc = (e: KeyboardEvent) => {
@@ -32,12 +35,12 @@ export const AdminMobileDrawer: React.FC<AdminMobileDrawerProps> = ({ isOpen, on
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
       <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-slate-900 text-slate-100 shadow-2xl">
-        <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
-          <Logo to={ROUTES.ADMIN_DASHBOARD} variant="light" />
+        <div className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5">
+          <Logo to={ROUTES.ADMIN_DASHBOARD} logoUrl={settings.store_branding.logo_url || null} />
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
             aria-label="Close admin menu"
           >
             <X className="w-5 h-5" />

@@ -7,6 +7,7 @@ import { Logo } from '@/src/components/common/Logo';
 import { Modal } from '@/src/components/common/Modal';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useCart } from '@/src/hooks/useCart';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
 import { useWishlist } from '@/src/hooks/useWishlist';
 import { ROUTES } from '@/src/lib/config';
 import { databaseService } from '@/src/services/database.service';
@@ -28,6 +29,7 @@ export const CustomerHeader: React.FC = () => {
   const { isAuthenticated, user, isConfigured } = useAuth();
   const { itemCount } = useCart();
   const { wishlistCount } = useWishlist();
+  const { settings } = useStoreConfig();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -88,7 +90,7 @@ export const CustomerHeader: React.FC = () => {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <Logo to={ROUTES.HOME} />
+            <Logo to={ROUTES.HOME} logoUrl={settings.store_branding.logo_url || null} />
           </div>
 
           {/* Zone 2: Primary Navigation Links */}

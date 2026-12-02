@@ -411,31 +411,46 @@ export const OrderDetailsPage: React.FC = () => {
               Items in This Order ({items.reduce((sum, i) => sum + i.quantity, 0)})
             </h2>
             <div className="divide-y divide-slate-100">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <ProductImageFrame
-                      src={item.product_image}
-                      alt={item.product_name}
-                      aspectClassName="w-14 h-14 rounded-lg shrink-0"
-                    />
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-medium text-slate-900 truncate">
-                        {item.product_name}
-                      </p>
-                      <p className="font-mono-tabular text-xs text-slate-500">
-                        SKU: {item.product_sku} · {item.quantity} × {formatNaira(item.unit_price)}
-                      </p>
+              {items.map((item) => {
+                const canReviewItem =
+                  !isTerminated &&
+                  (order.payment_status === 'paid' || order.order_status === 'delivered') &&
+                  Boolean(item.product_slug);
+
+                return (
+                  <div
+                    key={item.id}
+                    className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ProductImageFrame
+                        src={item.product_image}
+                        alt={item.product_name}
+                        aspectClassName="w-14 h-14 rounded-lg shrink-0"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-sm font-medium text-slate-900 truncate">
+                          {item.product_name}
+                        </p>
+                        <p className="font-mono-tabular text-xs text-slate-500">
+                          SKU: {item.product_sku} · {item.quantity} × {formatNaira(item.unit_price)}
+                        </p>
+                        {canReviewItem && item.product_slug && (
+                          <Link
+                            to={`${ROUTES.PRODUCT}${encodeURIComponent(item.product_slug)}#customer-reviews`}
+                            className="inline-block text-xs font-medium text-teal-700 hover:text-teal-800 pt-0.5 print:hidden"
+                          >
+                            Review item →
+                          </Link>
+                        )}
+                      </div>
                     </div>
+                    <span className="font-mono-tabular text-sm font-semibold text-slate-900 shrink-0">
+                      {formatNaira(item.subtotal)}
+                    </span>
                   </div>
-                  <span className="font-mono-tabular text-sm font-semibold text-slate-900 shrink-0">
-                    {formatNaira(item.subtotal)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 

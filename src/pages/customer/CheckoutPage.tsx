@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -83,9 +83,12 @@ export const CheckoutPage: React.FC = () => {
   const [state, setState] = useState('Lagos');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
 
+  const [searchParams] = useSearchParams();
+  const initialCoupon = searchParams.get('coupon')?.trim().toUpperCase() || '';
+
   // Coupon & server quote
-  const [couponInput, setCouponInput] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [couponInput, setCouponInput] = useState(initialCoupon);
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(initialCoupon || null);
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);

@@ -1,23 +1,26 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from '@/src/components/common/Logo';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
 import { APP_CONFIG, ROUTES } from '@/src/lib/config';
 
 export const CustomerFooter: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const { settings } = useStoreConfig();
+  const branding = settings.store_branding;
 
   return (
     <footer className="border-t border-slate-200 bg-slate-50">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
-            <Logo to={ROUTES.HOME} />
+            <Logo to={ROUTES.HOME} logoUrl={branding.logo_url || null} />
             <p className="text-sm text-slate-600 leading-relaxed max-w-xs">
-              {APP_CONFIG.tagline} Transparent NGN pricing, verified stock availability, and secure Paystack checkout.
+              {branding.tagline || APP_CONFIG.tagline} Transparent NGN pricing, verified stock availability, and secure Paystack checkout.
             </p>
             <div className="text-xs text-slate-500 space-y-1">
-              <p>{APP_CONFIG.supportEmail}</p>
-              <p className="font-mono-tabular">{APP_CONFIG.supportPhone}</p>
+              <p>{branding.support_email || APP_CONFIG.supportEmail}</p>
+              <p className="font-mono-tabular">{branding.support_phone || APP_CONFIG.supportPhone}</p>
             </div>
           </div>
 
@@ -111,7 +114,7 @@ export const CustomerFooter: React.FC = () => {
         </div>
 
         <div className="mt-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-slate-200 pt-8 text-xs text-slate-500">
-          <p>© {currentYear} {APP_CONFIG.appName}. All rights reserved.</p>
+          <p>© {currentYear} {branding.store_name || APP_CONFIG.appName}. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-2">
             <span>Currency: Nigerian Naira (NGN)</span>
             <span aria-hidden="true">·</span>

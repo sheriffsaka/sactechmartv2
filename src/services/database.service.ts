@@ -13,7 +13,10 @@ import type {
   ProductDetailsData,
   ProductImage,
   PublicReview,
+  Review,
+  ReviewEligibilityResult,
   StoreSetting,
+  StoreSettingsBundle,
 } from '@/src/types/database.types';
 import { executeRequest } from './api.service';
 
@@ -32,6 +35,164 @@ const DEFAULT_HERO_CONFIG: HeroBannerConfig = {
   ctaTo: ROUTES.SHOP,
   imageUrl: null,
 };
+
+export const DEFAULT_STORE_SETTINGS: StoreSettingsBundle = {
+  payment_methods: {
+    paystack: true,
+    pay_on_delivery: true,
+  },
+  delivery_config: {
+    default_fee: 3500,
+    free_delivery_threshold: 150000,
+    state_fees: {
+      Lagos: 2000,
+      'FCT - Abuja': 3000,
+      Ogun: 2500,
+      Oyo: 2800,
+      Rivers: 3500,
+    },
+  },
+  tax_config: {
+    enabled: false,
+    rate: 0.075,
+    label: 'VAT (7.5%)',
+  },
+  reservation_config: {
+    expiry_minutes: 15,
+  },
+  hero_banner: DEFAULT_HERO_CONFIG,
+  promo_announcement: {
+    enabled: false,
+    text: '',
+    coupon_code: '',
+    cta_label: 'Shop Now',
+    cta_to: ROUTES.SHOP,
+  },
+  review_policy: {
+    auto_approve: false,
+  },
+  store_branding: {
+    store_name: APP_CONFIG.appName,
+    tagline: APP_CONFIG.tagline,
+    support_email: APP_CONFIG.supportEmail,
+    support_phone: APP_CONFIG.supportPhone,
+    logo_url: '',
+  },
+};
+
+export function parseStoreSettingsBundle(rows: StoreSetting[]): StoreSettingsBundle {
+  const byKey = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    if (row.setting_value && typeof row.setting_value === 'object' && !Array.isArray(row.setting_value)) {
+      byKey.set(row.setting_key, row.setting_value as Record<string, unknown>);
+    }
+  }
+
+  const pm = byKey.get('payment_methods');
+  const dc = byKey.get('delivery_config');
+  const tc = byKey.get('tax_config');
+  const rc = byKey.get('reservation_config');
+  const hb = byKey.get('hero_banner');
+  const pa = byKey.get('promo_announcement');
+  const rp = byKey.get('review_policy');
+  const sb = byKey.get('store_branding');
+
+  const rawStateFees = dc?.state_fees;
+  const parsedStateFees: Record<string, number> = {};
+  if (rawStateFees && typeof rawStateFees === 'object' && !Array.isArray(rawStateFees)) {
+    for (const [k, v] of Object.entries(rawStateFees as Record<string, unknown>)) {
+      const num = Number(v);
+      if (Number.isFinite(num) && num >= 0) {
+        parsedStateFees[k] = num;
+      }
+    }
+  }
+
+  return {
+    payment_methods: {
+      paystack: pm?.paystack !== undefined ? Boolean(pm.paystack) : DEFAULT_STORE_SETTINGS.payment_methods.paystack,
+      pay_on_delivery:
+        pm?.pay_on_delivery !== undefined
+          ? Boolean(pm.pay_on_delivery)
+          : DEFAULT_STORE_SETTINGS.payment_methods.pay_on_delivery,
+    },
+    delivery_config: {
+      default_fee:
+        dc?.default_fee !== undefined && Number.isFinite(Number(dc.default_fee))
+          ? Math.max(0, Number(dc.default_fee))
+          : DEFAULT_STORE_SETTINGS.delivery_config.default_fee,
+      free_delivery_threshold:
+        dc?.free_delivery_threshold !== undefined && Number.isFinite(Number(dc.free_delivery_threshold))
+          ? Math.max(0, Number(dc.free_delivery_threshold))
+          : DEFAULT_STORE_SETTINGS.delivery_config.free_delivery_threshold,
+      state_fees:
+        Object.keys(parsedStateFees).length > 0
+          ? parsedStateFees
+          : { ...DEFAULT_STORE_SETTINGS.delivery_config.state_fees },
+    },
+    tax_config: {
+      enabled: tc?.enabled !== undefined ? Boolean(tc.enabled) : DEFAULT_STORE_SETTINGS.tax_config.enabled,
+      rate:
+        tc?.rate !== undefined && Number.isFinite(Number(tc.rate))
+          ? Math.min(1, Math.max(0, Number(tc.rate)))
+          : DEFAULT_STORE_SETTINGS.tax_config.rate,
+      label: typeof tc?.label === 'string' && tc.label.trim() ? tc.label.trim() : DEFAULT_STORE_SETTINGS.tax_config.label,
+    },
+    reservation_config: {
+      expiry_minutes:
+        rc?.expiry_minutes !== undefined && Number.isFinite(Number(rc.expiry_minutes))
+          ? Math.max(5, Math.min(1440, Math.round(Number(rc.expiry_minutes))))
+          : DEFAULT_STORE_SETTINGS.reservation_config.expiry_minutes,
+    },
+    hero_banner: {
+      eyebrow: typeof hb?.eyebrow === 'string' && hb.eyebrow.trim() ? hb.eyebrow : DEFAULT_HERO_CONFIG.eyebrow,
+      headline: typeof hb?.headline === 'string' && hb.headline.trim() ? hb.headline : DEFAULT_HERO_CONFIG.headline,
+      subheadline:
+        typeof hb?.subheadline === 'string' && hb.subheadline.trim()
+          ? hb.subheadline
+          : DEFAULT_HERO_CONFIG.subheadline,
+      ctaLabel: typeof hb?.ctaLabel === 'string' && hb.ctaLabel.trim() ? hb.ctaLabel : DEFAULT_HERO_CONFIG.ctaLabel,
+      ctaTo: typeof hb?.ctaTo === 'string' && hb.ctaTo.trim() ? hb.ctaTo : DEFAULT_HERO_CONFIG.ctaTo,
+      imageUrl: typeof hb?.imageUrl === 'string' && hb.imageUrl.trim() ? hb.imageUrl.trim() : null,
+    },
+    promo_announcement: {
+      enabled: pa?.enabled !== undefined ? Boolean(pa.enabled) : DEFAULT_STORE_SETTINGS.promo_announcement.enabled,
+      text: typeof pa?.text === 'string' ? pa.text : '',
+      coupon_code: typeof pa?.coupon_code === 'string' ? pa.coupon_code.trim().toUpperCase() : '',
+      cta_label:
+        typeof pa?.cta_label === 'string' && pa.cta_label.trim()
+          ? pa.cta_label
+          : DEFAULT_STORE_SETTINGS.promo_announcement.cta_label,
+      cta_to:
+        typeof pa?.cta_to === 'string' && pa.cta_to.trim()
+          ? pa.cta_to
+          : DEFAULT_STORE_SETTINGS.promo_announcement.cta_to,
+    },
+    review_policy: {
+      auto_approve:
+        rp?.auto_approve !== undefined ? Boolean(rp.auto_approve) : DEFAULT_STORE_SETTINGS.review_policy.auto_approve,
+    },
+    store_branding: {
+      store_name:
+        typeof sb?.store_name === 'string' && sb.store_name.trim()
+          ? sb.store_name.trim()
+          : DEFAULT_STORE_SETTINGS.store_branding.store_name,
+      tagline:
+        typeof sb?.tagline === 'string' && sb.tagline.trim()
+          ? sb.tagline.trim()
+          : DEFAULT_STORE_SETTINGS.store_branding.tagline,
+      support_email:
+        typeof sb?.support_email === 'string' && sb.support_email.trim()
+          ? sb.support_email.trim()
+          : DEFAULT_STORE_SETTINGS.store_branding.support_email,
+      support_phone:
+        typeof sb?.support_phone === 'string' && sb.support_phone.trim()
+          ? sb.support_phone.trim()
+          : DEFAULT_STORE_SETTINGS.store_branding.support_phone,
+      logo_url: typeof sb?.logo_url === 'string' ? sb.logo_url.trim() : '',
+    },
+  };
+}
 
 function sanitizeSearchTerm(raw: string): string {
   return raw.replace(/[,()%*\\]/g, ' ').trim();
@@ -525,6 +686,71 @@ export const databaseService = {
       if (error) throw error;
       return (data ?? []) as StoreSetting[];
     }, 'Unable to load store settings.');
+  },
+
+  async getStoreSettingsBundle(): Promise<ApiResult<StoreSettingsBundle>> {
+    if (!isSupabaseConfigured) {
+      return { data: DEFAULT_STORE_SETTINGS, error: null, statusCode: 200 };
+    }
+
+    const res = await this.getStoreSettings();
+    if (res.error) {
+      return { data: DEFAULT_STORE_SETTINGS, error: res.error, statusCode: res.statusCode };
+    }
+    return {
+      data: parseStoreSettingsBundle(res.data ?? []),
+      error: null,
+      statusCode: 200,
+    };
+  },
+
+  async getCustomerReviewEligibility(productId: string): Promise<ApiResult<ReviewEligibilityResult>> {
+    if (!isSupabaseConfigured || !productId) {
+      return {
+        data: { authenticated: false, has_purchased: false, can_review: false, existing_review: null },
+        error: null,
+        statusCode: 200,
+      };
+    }
+
+    return executeRequest(async () => {
+      const { data, error } = await supabase.rpc('get_customer_review_eligibility', {
+        p_product_id: productId,
+      });
+      if (error) throw error;
+      return (data ?? {
+        authenticated: false,
+        has_purchased: false,
+        can_review: false,
+        existing_review: null,
+      }) as ReviewEligibilityResult;
+    }, 'Unable to verify product review eligibility.');
+  },
+
+  async submitProductReview(
+    productId: string,
+    rating: number,
+    reviewTitle: string | null,
+    reviewText: string
+  ): Promise<ApiResult<Review>> {
+    if (!isSupabaseConfigured) {
+      return {
+        data: null,
+        error: 'Supabase is not configured yet.',
+        statusCode: 503,
+      };
+    }
+
+    return executeRequest(async () => {
+      const { data, error } = await supabase.rpc('submit_product_review', {
+        p_product_id: productId,
+        p_rating: Math.round(rating),
+        p_review_title: reviewTitle?.trim() || null,
+        p_review_text: reviewText.trim(),
+      });
+      if (error) throw error;
+      return data as Review;
+    }, 'Unable to submit product review.');
   },
 
   async submitContactMessage(
