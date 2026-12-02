@@ -18,21 +18,36 @@ export const StoreConfigProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [settings, setSettings] = useState<StoreSettingsBundle>(DEFAULT_STORE_SETTINGS);
   const [isLoading, setIsLoading] = useState(true);
 
-  const refreshStoreConfig = useCallback(async () => {
-    setIsLoading(true);
+  const refreshStoreConfig = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+    }
     const res = await databaseService.getStoreSettingsBundle();
     if (res.data) {
       setSettings(res.data);
     }
-    setIsLoading(false);
+    if (!silent) {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    void refreshStoreConfig();
+    void refreshStoreConfig(false);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshStoreConfig(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [refreshStoreConfig]);
 
   const value = useMemo(
-    () => ({ settings, isLoading, refreshStoreConfig }),
+    () => ({ settings, isLoading, refreshStoreConfig: () => refreshStoreConfig(false) }),
     [settings, isLoading, refreshStoreConfig]
   );
 

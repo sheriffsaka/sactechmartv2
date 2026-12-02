@@ -5,6 +5,7 @@ import { Input } from '@/src/components/common/Input';
 import { Select } from '@/src/components/common/Select';
 import { Textarea } from '@/src/components/common/Textarea';
 import { useAuth } from '@/src/hooks/useAuth';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
 import { useToast } from '@/src/hooks/useToast';
 import { APP_CONFIG } from '@/src/lib/config';
 import { databaseService } from '@/src/services/database.service';
@@ -20,7 +21,13 @@ const SUBJECT_OPTIONS = [
 
 export const ContactPage: React.FC = () => {
   const { isConfigured } = useAuth();
+  const { settings } = useStoreConfig();
   const { showToast } = useToast();
+
+  const branding = settings.store_branding;
+  const storeName = branding.store_name || APP_CONFIG.appName;
+  const supportEmail = branding.support_email || APP_CONFIG.supportEmail;
+  const supportPhone = branding.support_phone || APP_CONFIG.supportPhone;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -83,7 +90,7 @@ export const ContactPage: React.FC = () => {
         <div className="space-y-2">
           <p className="text-xs font-medium text-slate-500">Customer Support</p>
           <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900">
-            Contact SactechMart
+            Contact {storeName}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             Have a question about an order, product availability, or nationwide delivery? Send us a message directly.
@@ -95,14 +102,24 @@ export const ContactPage: React.FC = () => {
             <Mail className="w-4 h-4 text-teal-600 mt-1 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-medium text-slate-900">Email Support</p>
-              <p className="text-slate-600">{APP_CONFIG.supportEmail}</p>
+              <a
+                href={`mailto:${supportEmail}`}
+                className="text-slate-600 hover:text-teal-700 transition-colors"
+              >
+                {supportEmail}
+              </a>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <Phone className="w-4 h-4 text-teal-600 mt-1 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-medium text-slate-900">Customer Line</p>
-              <p className="font-mono-tabular text-slate-600">{APP_CONFIG.supportPhone}</p>
+              <a
+                href={`tel:${supportPhone.replace(/[^\d+]/g, '')}`}
+                className="font-mono-tabular text-slate-600 hover:text-teal-700 transition-colors"
+              >
+                {supportPhone}
+              </a>
             </div>
           </div>
           <div className="flex items-start gap-3">

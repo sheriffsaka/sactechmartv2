@@ -2,9 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/src/components/common/Button';
-import { ROUTES } from '@/src/lib/config';
+import { useStoreConfig } from '@/src/hooks/useStoreConfig';
+import { APP_CONFIG, ROUTES } from '@/src/lib/config';
 
 export const AboutPage: React.FC = () => {
+  const { settings } = useStoreConfig();
+  const storeName = settings.store_branding.store_name || APP_CONFIG.appName;
+
   return (
     <div className="mx-auto max-w-4xl space-y-12 py-4">
       <div className="space-y-4 border-b border-slate-200 pb-8">
@@ -13,7 +17,7 @@ export const AboutPage: React.FC = () => {
           Built to make online shopping straightforward, transparent, and dependable.
         </h1>
         <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-          SactechMart is a modern retail e-commerce platform designed around fast product discovery, accurate live inventory, and frictionless Nigerian Naira checkout for both guest shoppers and registered members.
+          {storeName} is a modern retail e-commerce platform designed around fast product discovery, accurate live inventory, and frictionless Nigerian Naira checkout for both guest shoppers and registered members.
         </p>
       </div>
 
